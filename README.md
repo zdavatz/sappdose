@@ -40,12 +40,11 @@ Dieselbe Datei zweimal zu importieren wird abgewiesen (SHA-256), ausser mit
 
 Die Datenbank entsteht bei ywesee, nicht auf der Webseite:
 
-1. Die SAPP schickt eine neue XLSX-Datei an ywesee.
-2. ywesee importiert sie als neue Version (`sappdose import`) und schickt der
-   SAPP den Bericht: offene Punkte und `sappdose diff` gegenüber der laufenden
-   Version.
-3. Nach dem OK der SAPP lädt ywesee `sappdose.sqlite` per SSH/SFTP direkt auf
-   sappdose.ch (WordPress.com, Host `ssh.wp.com`).
+1. Die SAPP schickt eine neue XLSX-Datei an ywesee. Für den Inhalt ist die
+   SAPP verantwortlich; ywesee übernimmt die Datei so, wie sie ist.
+2. ywesee erstellt daraus mit `sappdose import` eine neue SQLite-Datei.
+3. ywesee lädt `sappdose.sqlite` per SSH/SFTP direkt auf sappdose.ch
+   (WordPress.com, Host `ssh.wp.com`); sie ersetzt die bisherige.
 4. Das WordPress-Plugin liest die SQLite-Datei nur (PHP `pdo_sqlite` mit
    FTS5). Auf der Webseite gibt es weder Upload noch Import.
 

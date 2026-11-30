@@ -10,9 +10,10 @@ Monographien (Paywall) später über rustpay (github.com/zdavatz/rustpay).
 
 ## Betrieb (Stand 30.11.2026)
 
-- Datenfluss: SAPP schickt XLSX an ywesee → `sappdose import` → Bericht an die
-  SAPP → nach ihrem OK lädt ywesee `sappdose.sqlite` per SSH/SFTP auf
-  sappdose.ch. Kein Upload-Formular und kein Import auf der Webseite.
+- Datenfluss: SAPP schickt XLSX an ywesee → aus jeder neuen XLSX eine neue
+  `sappdose.sqlite` → ywesee lädt sie per SSH/SFTP auf sappdose.ch. Kein
+  Bericht- oder Freigabeschritt, kein Upload-Formular und kein Import auf der
+  Webseite. Für den Inhalt der XLSX ist die SAPP verantwortlich.
 - Das WordPress-Plugin liest die SQLite-Datei nur. Braucht PHP `pdo_sqlite`
   mit FTS5; auf sappdose.ch noch **nicht geprüft**. Ersatz: JSON (`sappdose
   json`) zusätzlich hochladen.

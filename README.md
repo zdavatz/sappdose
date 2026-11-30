@@ -75,8 +75,12 @@ stehen in `eintrag.offene_punkte`. Hyperlinks in Zellen stehen in `link`.
   Kurzempfehlung), Umlaute und Akzente werden ignoriert
 - Sicht `aktuell`: die Einträge der jüngsten Version
 
-Die XLSX-Dateien und die Datenbank gehören der SAPP und liegen nicht in
-diesem Repository.
+Die XLSX-Dateien der SAPP liegen in `daten/`. Die SQLite-Datenbank wird
+daraus erzeugt und ist nicht im Repository:
+
+```bash
+sappdose --db daten/sappdose.sqlite import daten/SAPPdose_Wirkstoffübersicht_20261124.xlsx
+```
 
 ## Lizenz
 

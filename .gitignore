@@ -1,5 +1,4 @@
 /target
-/daten/
 *.sqlite
-*.xlsx
+/daten/*.json
 /VORSCHLAG.md

@@ -21,6 +21,10 @@ Monographien (Paywall) später über rustpay (github.com/zdavatz/rustpay).
   im Plan enthalten, aber ausgeschaltet; es gibt noch keinen SFTP/SSH-Benutzer.
   Die SAPP muss ywesee den Zugang einrichten. Nichts an der Live-Seite ändern
   ohne Zustimmung.
+- 30.11.2026: Vorschlag (PDF) an die SAPP gesendet, danach der öffentliche
+  SSH-Schlüssel (`~/.ssh/id_ed25519.pub`, SHA256:EC62LTwtpY7ay8Ovacsbx56MEDYGKTv4qdaHqG7Crhs).
+  Die SAPP hinterlegt ihn und schaltet SSH ein, oder sie schickt Benutzername
+  und Passwort, damit ywesee es selbst einrichtet. Antwort steht aus.
 - Bezahlung über rustpay mit QR-Rechnung im Namen der SAPP. Zahlungen gibt
   immer die SAPP frei. TWINT nur, wenn die SAPP sich selbst bei TWINT als
   Geschäftskunde anmeldet.

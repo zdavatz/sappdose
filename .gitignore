@@ -2,3 +2,4 @@
 *.sqlite
 /daten/*.json
 /VORSCHLAG.md
+/VORSCHLAG.pdf

@@ -36,6 +36,17 @@ sappdose --db sappdose.sqlite json -o sappdose.json   # für das WordPress-Plugi
 Dieselbe Datei zweimal zu importieren wird abgewiesen (SHA-256), ausser mit
 `--erzwingen`.
 
+## md2pdf
+
+Ein zweites Programm schreibt einfaches Markdown (Überschriften, Absätze,
+Listen, Aufgaben, Tabellen, fett/kursiv, Links) als A4-PDF mit Liberation
+Sans:
+
+```bash
+cargo run --release --bin md2pdf -- dokument.md dokument.pdf \
+    [--schriften /usr/share/fonts/liberation-fonts]
+```
+
 ## XLSX-Datei
 
 Gelesen wird das erste Tabellenblatt, Zeile 1 enthält die Überschriften. Die

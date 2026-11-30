@@ -1,12 +1,13 @@
 //! md2pdf: einfaches Markdown (Überschriften, Absätze, Listen, Aufgaben,
 //! Tabellen, fett/kursiv, Links) als A4-PDF, mit Liberation Sans.
+//! `<!-- seitenumbruch -->` erzwingt eine neue Seite.
 //!
 //!   md2pdf VORSCHLAG.md VORSCHLAG.pdf [--schriften /usr/share/fonts/liberation-fonts]
 
 use anyhow::{Context, Result, anyhow};
-use genpdf::elements::{Break, FrameCellDecorator, OrderedList, Paragraph, TableLayout, UnorderedList};
+use genpdf::elements::{Break, CellDecorator, OrderedList, PageBreak, Paragraph, TableLayout, UnorderedList};
 use genpdf::style::{Color, Style};
-use genpdf::{Alignment, Element};
+use genpdf::{Alignment, Element, Mm, Position, render};
 use pulldown_cmark::{Event, HeadingLevel, Options, Parser, Tag, TagEnd};
 
 const BLAU: Color = Color::Rgb(0x1f, 0x4e, 0x78);
@@ -81,6 +82,7 @@ fn main() -> Result<()> {
                 }
                 doc.push(Break::new(0.4));
             }
+            Block::Seitenumbruch => doc.push(PageBreak::new()),
             Block::Tabelle(zeilen) => {
                 doc.push(tabelle(zeilen)?);
                 doc.push(Break::new(0.5));
@@ -103,6 +105,7 @@ enum Block {
     Absatz(Vec<Lauf>),
     Liste { start: Option<u64>, punkte: Vec<Vec<Lauf>> },
     Tabelle(Vec<Vec<Vec<Lauf>>>),
+    Seitenumbruch,
 }
 
 fn absatz(laeufe: &[Lauf], basis: Style) -> Paragraph {
@@ -141,18 +144,45 @@ fn tabelle(zeilen: Vec<Vec<Vec<Lauf>>>) -> Result<TableLayout> {
         })
         .collect();
     let mut t = TableLayout::new(breiten);
-    t.set_cell_decorator(FrameCellDecorator::new(true, true, false));
+    t.set_cell_decorator(Rahmen);
     for (i, z) in zeilen.iter().enumerate() {
         let mut row = t.row();
         for c in 0..spalten {
             let leer = vec![];
             let zelle = z.get(c).unwrap_or(&leer);
-            let stil = if i == 0 { Style::new().bold().with_font_size(9) } else { Style::new().with_font_size(9) };
-            row.push_element(absatz(zelle, stil).padded(1));
+            let stil = if i == 0 { Style::new().bold().with_font_size(8) } else { Style::new().with_font_size(8) };
+            row.push_element(absatz(zelle, stil).padded((0.6, 1.2, 0.6, 1.2)));
         }
         row.push().map_err(|e| anyhow!("Tabellenzeile: {e}"))?;
     }
     Ok(t)
+}
+
+/// Rahmen um jede Zelle, auch am Seitenumbruch geschlossen. genpdfs
+/// FrameCellDecorator beginnt eine Zeile, die nicht mehr auf die Seite passt,
+/// trotzdem unten auf der Seite (nur Seitenlinien, «Stummel») und lässt auf der
+/// nächsten Seite die obere Linie weg.
+struct Rahmen;
+
+impl CellDecorator for Rahmen {
+    fn decorate_cell(&mut self, _spalte: usize, _zeile: usize, has_more: bool, area: render::Area<'_>, _stil: Style) {
+        let g = area.size();
+        // Zeile ohne Inhalt auf dieser Seite (nur Polsterung): nichts zeichnen.
+        if has_more && g.height < Mm::from(4) {
+            return;
+        }
+        let linie = Style::new().with_color(Color::Greyscale(110));
+        area.draw_line(
+            vec![
+                Position::new(0, 0),
+                Position::new(g.width, 0),
+                Position::new(g.width, g.height),
+                Position::new(0, g.height),
+                Position::new(0, 0),
+            ],
+            linie,
+        );
+    }
 }
 
 fn bloecke(md: &str) -> Vec<Block> {
@@ -241,6 +271,10 @@ fn bloecke(md: &str) -> Vec<Block> {
                 if let Some(t) = tab.take() {
                     aus.push(Block::Tabelle(t));
                 }
+            }
+            // <!-- seitenumbruch --> erzwingt eine neue Seite
+            Event::Html(h) | Event::InlineHtml(h) if h.to_lowercase().contains("seitenumbruch") => {
+                aus.push(Block::Seitenumbruch)
             }
             Event::End(TagEnd::CodeBlock) => aus.push(Block::Absatz(std::mem::take(&mut puffer))),
             _ => {}

@@ -47,6 +47,9 @@ cargo run --release --bin md2pdf -- dokument.md dokument.pdf \
     [--schriften /usr/share/fonts/liberation-fonts]
 ```
 
+Eine Zeile `<!-- seitenumbruch -->` im Markdown erzwingt eine neue Seite.
+Tabellen haben geschlossene Rahmen, auch über einen Seitenumbruch.
+
 ## XLSX-Datei
 
 Gelesen wird das erste Tabellenblatt, Zeile 1 enthält die Überschriften. Die

@@ -30,11 +30,27 @@ sappdose --db sappdose.sqlite versionen       # alle Versionen
 sappdose --db sappdose.sqlite diff            # letzte gegen vorletzte Version
 sappdose --db sappdose.sqlite diff 3 5        # zwei bestimmte Versionen
 sappdose --db sappdose.sqlite suche parac     # Präfixsuche wie auf der Webseite
-sappdose --db sappdose.sqlite json -o sappdose.json   # für das WordPress-Plugin
+sappdose --db sappdose.sqlite json -o sappdose.json   # Ersatz, falls PHP kein pdo_sqlite hat
 ```
 
 Dieselbe Datei zweimal zu importieren wird abgewiesen (SHA-256), ausser mit
 `--erzwingen`.
+
+## Betrieb
+
+Die Datenbank entsteht bei ywesee, nicht auf der Webseite:
+
+1. Die SAPP schickt eine neue XLSX-Datei an ywesee.
+2. ywesee importiert sie als neue Version (`sappdose import`) und schickt der
+   SAPP den Bericht: offene Punkte und `sappdose diff` gegenüber der laufenden
+   Version.
+3. Nach dem OK der SAPP lädt ywesee `sappdose.sqlite` per SSH/SFTP direkt auf
+   sappdose.ch (WordPress.com, Host `ssh.wp.com`).
+4. Das WordPress-Plugin liest die SQLite-Datei nur (PHP `pdo_sqlite` mit
+   FTS5). Auf der Webseite gibt es weder Upload noch Import.
+
+Fehlt `pdo_sqlite` auf dem Server, wird zusätzlich die JSON-Datei hochgeladen
+und vom Plugin gelesen.
 
 ## md2pdf
 

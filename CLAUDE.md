@@ -8,6 +8,22 @@ importiert. Lizenz GPL-3.0-or-later. Kunde: SAPP; die Webseite ist WordPress
 auf WordPress.com (mit Hosting-Funktionen: Plugins, SFTP). Bezahlung der
 Monographien (Paywall) später über rustpay (github.com/zdavatz/rustpay).
 
+## Betrieb (Stand 30.11.2026)
+
+- Datenfluss: SAPP schickt XLSX an ywesee → `sappdose import` → Bericht an die
+  SAPP → nach ihrem OK lädt ywesee `sappdose.sqlite` per SSH/SFTP auf
+  sappdose.ch. Kein Upload-Formular und kein Import auf der Webseite.
+- Das WordPress-Plugin liest die SQLite-Datei nur. Braucht PHP `pdo_sqlite`
+  mit FTS5; auf sappdose.ch noch **nicht geprüft**. Ersatz: JSON (`sappdose
+  json`) zusätzlich hochladen.
+- sappdose.ch: WordPress.com «Atomic» (Hosting-Funktionen), PHP 8.3. SSH ist
+  im Plan enthalten, aber ausgeschaltet; es gibt noch keinen SFTP/SSH-Benutzer.
+  Die SAPP muss ywesee den Zugang einrichten. Nichts an der Live-Seite ändern
+  ohne Zustimmung.
+- Bezahlung über rustpay mit QR-Rechnung im Namen der SAPP. Zahlungen gibt
+  immer die SAPP frei. TWINT nur, wenn die SAPP sich selbst bei TWINT als
+  Geschäftskunde anmeldet.
+
 ## Aufbau
 
 - `src/main.rs`: CLI `sappdose` (import, diff, suche, json, versionen)
@@ -19,6 +35,9 @@ Monographien (Paywall) später über rustpay (github.com/zdavatz/rustpay).
 - `src/bin/md2pdf.rs`: Markdown → PDF (genpdf 0.2, pulldown-cmark)
 - `daten/`: XLSX-Dateien der SAPP (im Repository); `*.sqlite` und `*.json`
   werden erzeugt und nicht eingecheckt
+- `md2pdf`: `<!-- seitenumbruch -->` erzwingt eine neue Seite; Tabellen mit
+  eigenem `CellDecorator` (`Rahmen`), weil genpdfs FrameCellDecorator am
+  Seitenumbruch Linienstummel zeichnet
 
 ## Regeln
 

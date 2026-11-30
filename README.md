@@ -1,0 +1,83 @@
+# sappdose
+
+Datenbank für [sappdose.ch](https://sappdose.ch) – Arzneimittelinformationen
+für Schwangere und Stillende der Schweizerischen Akademie für Perinatale
+Pharmakologie (SAPP).
+
+`sappdose` liest die Wirkstoffübersicht der SAPP (XLSX) und schreibt sie in
+eine SQLite-Datenbank. Jeder Import ist eine eigene Version; ältere Versionen
+bleiben erhalten, Änderungen lassen sich vergleichen (Versionierung und Audit
+Trail gemäss URS Kap. 6 und 10).
+
+## Bauen
+
+```bash
+cargo build --release
+cargo test --release
+```
+
+## Gebrauch
+
+```bash
+# prüfen: Spaltenzuordnung, gelb markierte Zellen, fehlende Spalten
+sappdose import --pruefen SAPPdose_Wirkstoffübersicht_20261124.xlsx
+
+# als neue Version importieren
+sappdose --db sappdose.sqlite import SAPPdose_Wirkstoffübersicht_20261124.xlsx \
+    --von "Vorname Name" --kommentar "Stand 24.11.2026"
+
+sappdose --db sappdose.sqlite versionen       # alle Versionen
+sappdose --db sappdose.sqlite diff            # letzte gegen vorletzte Version
+sappdose --db sappdose.sqlite diff 3 5        # zwei bestimmte Versionen
+sappdose --db sappdose.sqlite suche parac     # Präfixsuche wie auf der Webseite
+sappdose --db sappdose.sqlite json -o sappdose.json   # für das WordPress-Plugin
+```
+
+Dieselbe Datei zweimal zu importieren wird abgewiesen (SHA-256), ausser mit
+`--erzwingen`.
+
+## XLSX-Datei
+
+Gelesen wird das erste Tabellenblatt, Zeile 1 enthält die Überschriften. Die
+Spalten werden über ihre Überschrift zugeordnet, die Reihenfolge ist egal.
+Erkannt werden sowohl die Überschriften der Datei vom 24.11.2026 als auch die
+für die künftige Datei angekündigten:
+
+| Feld (SQLite)            | Überschriften                                              |
+|--------------------------|------------------------------------------------------------|
+| `wirkstoff`              | Wirkstoff                                                  |
+| `atc_code`               | ATC Code, ATC-Code                                         |
+| `empfehlung_monographie` | Empfehlung gemäss SAPP-Monographie                         |
+| `kurzempfehlung`         | Empfehlung für SAPPdose, SAPP-Kurzempfehlung               |
+| `indikation`             | Indikation, Indikation in Schwangerschaft/Stillzeit        |
+| `applikationsart`        | Applikationsart                                            |
+| `td_trim1` … `td_trim3`  | TD. 1. Trim. (max.), Tagesdosis 1. Trimenon, …             |
+| `stillzeit`              | Stillzeit (SZ), Tagesdosis Stillzeit                       |
+| `peripartal`             | Peripartal, Peripartale Dosierung                          |
+| `bemerkung`              | Bemerkung, Bemerkungen                                     |
+| `monographie_link`       | Monographielink                                            |
+
+Spalten mit anderen Überschriften gehen nicht verloren, sie landen in der
+Tabelle `zusatz`. Neue Spalten (z.B. eine Risikoklassifikation) können also
+schon in der XLSX-Datei erscheinen, bevor sie auf der Webseite angezeigt
+werden.
+
+Gelb hinterlegte Zellen gelten als offene Punkte: die betroffenen Felder
+stehen in `eintrag.offene_punkte`. Hyperlinks in Zellen stehen in `link`.
+
+## Datenbank
+
+- `import`: eine Zeile je Version (Datei, SHA-256, Zeitpunkt, wer, Kommentar)
+- `eintrag`: die Zeilen der Tabelle, je Version; `stand` ist das Prüfdatum
+  (`JJJJ-MM`), wenn der Empfehlungstext auf «MM.JJJJ» endet
+- `atc`: die einzelnen ATC-Codes eines Eintrags (eine Zelle enthält oft mehrere)
+- `suche`: FTS5-Volltextindex (Wirkstoff, ATC, Indikation, Applikationsart,
+  Kurzempfehlung), Umlaute und Akzente werden ignoriert
+- Sicht `aktuell`: die Einträge der jüngsten Version
+
+Die XLSX-Dateien und die Datenbank gehören der SAPP und liegen nicht in
+diesem Repository.
+
+## Lizenz
+
+GPL-3.0-or-later.

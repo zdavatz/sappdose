@@ -1,0 +1,5 @@
+/target
+/daten/
+*.sqlite
+*.xlsx
+/VORSCHLAG.md

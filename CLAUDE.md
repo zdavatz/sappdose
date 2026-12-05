@@ -42,6 +42,10 @@ Monographien (Paywall) später über rustpay (github.com/zdavatz/rustpay).
 - 30.11.2026: Vorschlag (PDF) an die SAPP gesendet, danach der öffentliche
   SSH-Schlüssel (`~/.ssh/id_ed25519.pub`, SHA256:EC62LTwtpY7ay8Ovacsbx56MEDYGKTv4qdaHqG7Crhs).
   Am 05.12.2026 hat die SAPP ihn an die Seite gehängt; der Zugang funktioniert.
+- Kasse (06.12.2026): rustpay läuft nicht auf WordPress.com (kein eigener
+  Server), darum derselbe Ablauf in PHP im Plugin. Erst lokal gebaut und
+  getestet, noch nicht auf sappdose.ch; live erst mit echter IBAN der SAPP und
+  Zustimmung.
 - Bezahlung über rustpay mit QR-Rechnung im Namen der SAPP. Zahlungen gibt
   immer die SAPP frei. TWINT nur, wenn die SAPP sich selbst bei TWINT als
   Geschäftskunde anmeldet.
@@ -58,6 +62,10 @@ Monographien (Paywall) später über rustpay (github.com/zdavatz/rustpay).
   (PDO, read-only), Shortcode `[sappdose]`, REST `sappdose/v1/suche`. Lokal
   testen: PHP gibt es nur in `~/roots/debian` (`debian php …`, Pfade unter
   /tmp mit `DEBIAN_MAP` einblenden)
+- `wordpress/sappdose/includes/kasse/`: Kasse (rustpay in PHP): QR-Code,
+  PDF, QR-Rechnung, Bestellungen (`$wpdb`), Seiten, REST, Admin «SAPPdose
+  Kasse». Tests: `debian php wordpress/tests/kasse-test.php`. Konfiguration
+  `.sappdose/kasse.json` (Vorlage `wordpress/kasse.json.beispiel`)
 - `src/bin/md2pdf.rs`: Markdown → PDF (genpdf 0.2, pulldown-cmark)
 - `daten/`: XLSX-Dateien der SAPP (im Repository); `*.sqlite` und `*.json`
   werden erzeugt und nicht eingecheckt

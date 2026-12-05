@@ -1,0 +1,29 @@
+{
+  "_hinweis": "Vorlage. Auf dem Server als /srv/htdocs/.sappdose/kasse.json (nicht öffentlich). Beispiel-IBAN ersetzen; eine QR-IBAN wird abgewiesen.",
+  "absender": "SAPP <info@sappinfo.ch>",
+  "kopie": "info@sappinfo.ch",
+  "glaeubiger": {
+    "iban": "CH93 0076 2011 6238 5295 7",
+    "name": "Schweizerische Akademie Perinatale Pharmakologie SAPP",
+    "strasse": "Musterstrasse",
+    "hausnr": "1",
+    "plz": "8091",
+    "ort": "Zürich",
+    "land": "CH",
+    "uid": ""
+  },
+  "produkte": [
+    {
+      "id": "paracetamol",
+      "titel": "SAPP-Monographie Paracetamol",
+      "beschreibung": "Die vollständige Monographie der SAPP als PDF.",
+      "preis": "30.00",
+      "waehrung": "CHF",
+      "gueltig_tage": 30,
+      "wirkstoffe": ["Paracetamol"],
+      "dateien": [
+        { "name": "SAPP_Monographie_Paracetamol.pdf", "pfad": "pdf/paracetamol.pdf" }
+      ]
+    }
+  ]
+}

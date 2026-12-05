@@ -46,6 +46,14 @@
 .sappdose-stand, .sappdose-datenstand { font-size: .9em; opacity: .75; }
 .sappdose-fehler { padding: .75rem 1rem; border: 1px solid #d63638; color: #8a1f1f; }
 
+/* Kasse */
+.sappdose-kaufen { margin: 1.5rem 0; padding: .75rem 1rem; border: 1px solid var(--sappdose-linie); border-radius: 4px; }
+.sappdose-kaufen h3 { margin-top: 0; font-size: 1rem; }
+.sappdose-knopf { display: inline-block; padding: .5rem 1.1rem; border: 1px solid currentColor; border-radius: 3px; text-decoration: none; }
+.sappdose-hinweis-box { padding: .75rem 1rem; background: var(--sappdose-flaeche); }
+.sappdose-bestellen input[type=text], .sappdose-bestellen input[type=email] { width: 100%; max-width: 28rem; padding: .5rem; }
+.sappdose-falle { position: absolute; left: -9999px; }
+
 /* Handy: jede Zeile als Karte, Spaltentitel aus data-label. */
 @media (max-width: 640px) {
 	.sappdose-tabelle thead { display: none; }

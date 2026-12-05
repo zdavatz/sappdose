@@ -172,6 +172,12 @@ final class Sappdose_Plugin {
 			)
 		);
 
+		// Kauf-, Danke- und Download-Seite der Kasse
+		$kasse = Sappdose_Kasse::seite( $basis );
+		if ( null !== $kasse ) {
+			return '<div class="sappdose">' . $kasse . '</div>';
+		}
+
 		$db = self::db();
 		if ( ! $db ) {
 			return current_user_can( 'manage_options' )
@@ -293,6 +299,7 @@ final class Sappdose_Plugin {
 				$html .= '<p class="sappdose-monographie"><a href="' . esc_url( $l ) . '">SAPP-Monographie</a></p>';
 			}
 		}
+		$html .= Sappdose_Kasse::knopf( $name, $basis );
 		if ( $stand ) {
 			$html .= '<p class="sappdose-stand">Stand der Empfehlung: ' . esc_html( self::monat( $stand ) ) . '</p>';
 		}
@@ -362,6 +369,16 @@ final class Sappdose_Plugin {
 				'sanitize_callback' => static fn( $v ) => 'verbergen' === $v ? $v : 'hinweis',
 			)
 		);
+		register_setting(
+			'sappdose',
+			'sappdose_kasse_aktiv',
+			array(
+				'type'              => 'string',
+				'default'           => '0',
+				'sanitize_callback' => static fn( $v ) => '1' === (string) $v ? '1' : '0',
+			)
+		);
+		register_setting( 'sappdose', 'sappdose_seite', array( 'type' => 'integer', 'default' => 0, 'sanitize_callback' => 'absint' ) );
 	}
 
 	public static function einstellungsseite(): void {
@@ -403,6 +420,18 @@ final class Sappdose_Plugin {
 							<label><input type="radio" name="sappdose_offene" value="hinweis" <?php checked( $off, 'hinweis' ); ?>> mit Hinweis «in Klärung» anzeigen</label><br>
 							<label><input type="radio" name="sappdose_offene" value="verbergen" <?php checked( $off, 'verbergen' ); ?>> verbergen</label>
 						</td>
+					</tr>
+					<tr>
+						<th scope="row">Seite mit der Suche</th>
+						<td><?php wp_dropdown_pages( array( 'name' => 'sappdose_seite', 'selected' => (int) get_option( 'sappdose_seite', 0 ), 'show_option_none' => '– Startseite –', 'option_none_value' => '0', 'post_status' => array( 'publish', 'private' ) ) ); ?>
+						<p class="description">Die Seite mit <code>[sappdose]</code>; dorthin führen die Download-Links in den Mails der Kasse.</p></td>
+					</tr>
+					<tr>
+						<th scope="row">Kasse</th>
+						<td><input type="hidden" name="sappdose_kasse_aktiv" value="0">
+						<label><input type="checkbox" name="sappdose_kasse_aktiv" value="1" <?php checked( get_option( 'sappdose_kasse_aktiv', '0' ), '1' ); ?>> aktiv: Kauf-Knöpfe und Bestellformular anzeigen</label>
+						<p class="description"><?php echo Sappdose_Kasse::konfig() ? 'Konfiguration in Ordnung: ' . esc_html( Sappdose_Kasse::konfig_pfad() ) : '<span style="color:#b32d2e">' . esc_html( (string) Sappdose_Kasse::konfig_fehler() ) . '</span>'; ?><br>
+						Ausgeschaltet nimmt die Kasse keine Bestellungen an; Rechnungs- und Download-Links bereits verkaufter Monographien gelten weiter.</p></td>
 					</tr>
 				</table>
 				<?php submit_button(); ?>

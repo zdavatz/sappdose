@@ -55,3 +55,46 @@ Datei gelesen wird).
   SAPP-Monographie» (Entscheid der SAPP steht aus)
 - Gelb markierte Einträge: mit Hinweis «in Klärung» anzeigen oder verbergen
   (Entscheid der SAPP steht aus)
+
+## Kasse (Monographien gegen QR-Rechnung)
+
+Wie [rustpay](https://github.com/zdavatz/rustpay), aber in PHP im Plugin, weil
+auf WordPress.com kein eigener Server läuft (`includes/kasse/`):
+
+1. Auf der Wirkstoffseite steht «Kaufen», wenn ein Produkt in `kasse.json`
+   den Wirkstoff unter `wirkstoffe` nennt. Kaufseite `?kaufen=<produkt>`:
+   Name und Mailadresse.
+2. Bestellung mit eigener SCOR-Referenz (`RF..K00000001`), QR-Rechnung als
+   PDF per Mail (`wp_mail`, Kopie an `kopie`), Rechnung auch unter
+   `/wp-json/sappdose/v1/rechnung/<64 Hex>`.
+3. Die SAPP prüft den Zahlungseingang im E-Banking und klickt im
+   WordPress-Admin unter «SAPPdose Kasse» auf «bezahlt – Link senden».
+4. Der Käufer erhält den Download-Link (`?sappdose_download=<64 Hex>` auf der
+   Seite mit der Suche), `gueltig_tage` lang gültig. Die Dateien liefert
+   `/wp-json/sappdose/v1/datei/<64 Hex>/<nr>` aus `.sappdose/` aus.
+
+- QR-Rechnung nach SIX IG 2.3 (SPC 0200, Fehlerkorrektur M, 46 mm, Schweizer-
+  kreuz), Zahlteil mit Empfangsschein 210 × 105 mm. QR-Code und PDF ohne
+  fremde Bibliothek (`class-sappdose-qr.php`, `class-sappdose-pdf.php`,
+  Helvetica mit Breiten aus Arial, `schriftbreiten.php`).
+- Bestellungen in der WordPress-Datenbank (Tabelle `wp_sappdose_bestellung`),
+  nicht in SQLite: auf WordPress.com teilen sich mehrere Webserver das
+  Dateisystem.
+- Konfiguration: `.sappdose/kasse.json` (Vorlage `kasse.json.beispiel`,
+  relative Dateipfade ab diesem Ordner), Konstante `SAPPDOSE_KASSE` für einen
+  anderen Ort. Schalter «Kasse aktiv» und «Seite mit der Suche» in den
+  Einstellungen. Ausgeschaltet: keine neuen Bestellungen, verkaufte Links
+  gelten weiter.
+- Gegen Missbrauch: Feld-Falle für Roboter, höchstens 5 Bestellungen je
+  Mailadresse und Stunde. Freigabe nur für Admins, mit Nonce.
+
+Tests ohne WordPress (SQLite im Speicher, Mails gesammelt):
+
+```bash
+php wordpress/tests/kasse-test.php
+```
+
+`zbarimg` liest den QR-Code ohne Kreuz, mit Kreuz nicht (das Kreuz deckt das
+mittlere Ausrichtungsmuster ab; so verlangt es SIX, rustpay zeichnet es
+gleich). Vor dem Aufschalten mit einer Banking-App prüfen.
+

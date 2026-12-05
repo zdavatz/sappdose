@@ -38,6 +38,12 @@
 			var name = document.createElement('strong');
 			name.textContent = t.wirkstoff;
 			a.appendChild(name);
+			if (t.atc) {
+				var atc = document.createElement('span');
+				atc.className = 'sappdose-atc-code';
+				atc.textContent = ' ' + t.atc;
+				a.appendChild(atc);
+			}
 			var neben = [t.indikation, t.applikationsart].filter(Boolean).join(' · ');
 			if (neben) {
 				var span = document.createElement('span');

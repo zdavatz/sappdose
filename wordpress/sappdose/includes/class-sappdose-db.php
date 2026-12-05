@@ -121,6 +121,21 @@ final class Sappdose_DB {
 		return $w;
 	}
 
+	/**
+	 * Geprüfte ATC-Codes je Wirkstoff (Tabelle atc), in der Reihenfolge der
+	 * XLSX-Datei, ohne Doppelte: array( 'Paracetamol' => array( 'N02BE01', … ) ).
+	 */
+	public function atc_je_wirkstoff(): array {
+		$aus = array();
+		$st  = $this->pdo->query( 'SELECT e.wirkstoff, a.code FROM aktuell e JOIN atc a ON a.eintrag_id = e.id ORDER BY e.zeile, a.rowid' );
+		foreach ( $st as $r ) {
+			if ( ! in_array( $r['code'], $aus[ $r['wirkstoff'] ] ?? array(), true ) ) {
+				$aus[ $r['wirkstoff'] ][] = $r['code'];
+			}
+		}
+		return $aus;
+	}
+
 	/** Alle Zeilen eines Wirkstoffs, in der Reihenfolge der XLSX-Datei. */
 	public function eintraege( string $wirkstoff, bool $ohne_offene = false ): array {
 		$st = $this->pdo->prepare(

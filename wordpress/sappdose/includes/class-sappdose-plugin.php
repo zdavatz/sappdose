@@ -75,6 +75,12 @@ final class Sappdose_Plugin {
 		return self::$db;
 	}
 
+	private static function db_version(): string {
+		$db = self::db();
+		$s  = $db ? $db->stand() : null;
+		return $s ? substr( hash( 'sha256', $s['id'] . $s['importiert_am'] ), 0, 8 ) : '0';
+	}
+
 	private static function ohne_offene(): bool {
 		return 'verbergen' === get_option( 'sappdose_offene', 'hinweis' );
 	}
@@ -122,9 +128,11 @@ final class Sappdose_Plugin {
 		$aus   = array();
 		if ( '' === trim( $q ) ) {
 			// Leeres Suchfeld: alle Wirkstoffe, alphabetisch.
+			$atc = $db->atc_je_wirkstoff();
 			foreach ( $db->wirkstoffe( self::ohne_offene() ) as $w ) {
 				$aus[] = array(
 					'wirkstoff' => $w,
+					'atc'       => implode( ', ', $atc[ $w ] ?? array() ),
 					'url'       => self::wirkstoff_url( $w, $basis ),
 				);
 			}
@@ -132,10 +140,11 @@ final class Sappdose_Plugin {
 			$antwort->header( 'Cache-Control', 'public, max-age=300' );
 			return $antwort;
 		}
+		$atc = $db->atc_je_wirkstoff();
 		foreach ( $db->suche( $q, 20, self::ohne_offene() ) as $r ) {
 			$aus[] = array(
 				'wirkstoff'       => $r['wirkstoff'],
-				'atc'             => $r['atc_code'],
+				'atc'             => implode( ', ', $atc[ $r['wirkstoff'] ] ?? array() ),
 				'indikation'      => $r['indikation'],
 				'applikationsart' => self::eine_zeile( $r['applikationsart'] ),
 				'url'             => self::wirkstoff_url( $r['wirkstoff'], $basis ),
@@ -156,7 +165,9 @@ final class Sappdose_Plugin {
 			'sappdose',
 			'sappdose',
 			array(
-				'rest'  => esc_url_raw( rest_url( 'sappdose/v1/suche' ) ),
+				// Version von Plugin und Datenbank in der URL: nach einem Update
+				// holen Browser und CDN die Antworten neu.
+				'rest'  => esc_url_raw( add_query_arg( 'v', SAPPDOSE_VERSION . '-' . self::db_version(), rest_url( 'sappdose/v1/suche' ) ) ),
 				'seite' => $basis,
 			)
 		);
@@ -199,17 +210,19 @@ final class Sappdose_Plugin {
 		if ( ! $treffer ) {
 			return $html . '<p class="sappdose-leer">Keine Treffer für «' . esc_html( $q ) . '».</p>';
 		}
+		$atc   = $db->atc_je_wirkstoff();
 		$html .= '<ul class="sappdose-liste">';
 		foreach ( $treffer as $r ) {
-			$html .= '<li>' . self::treffer_html( $r, $basis ) . '</li>';
+			$html .= '<li>' . self::treffer_html( $r, $basis, $atc[ $r['wirkstoff'] ] ?? array() ) . '</li>';
 		}
 		return $html . '</ul>';
 	}
 
-	private static function treffer_html( array $r, string $basis ): string {
+	private static function treffer_html( array $r, string $basis, array $atc ): string {
 		$neben = array_filter( array( $r['indikation'], self::eine_zeile( $r['applikationsart'] ) ) );
 		return '<a href="' . esc_url( self::wirkstoff_url( $r['wirkstoff'], $basis ) ) . '">'
 			. '<strong>' . esc_html( $r['wirkstoff'] ) . '</strong>'
+			. ( $atc ? ' <span class="sappdose-atc-code">' . esc_html( implode( ', ', $atc ) ) . '</span>' : '' )
 			. ( $neben ? ' <span class="sappdose-neben">' . esc_html( implode( ' · ', $neben ) ) . '</span>' : '' )
 			. '</a>';
 	}
@@ -226,8 +239,7 @@ final class Sappdose_Plugin {
 		$feld        = self::empfehlung_feld();
 		// «keine» in der XLSX heisst: keine Empfehlung für SAPPdose, also kein Kasten.
 		$empfehlung  = array_values( array_unique( array_filter( array_map( static fn( $z ) => self::fliesstext( $z[ $feld ] ), $zeilen ), static fn( $e ) => '' !== $e && 'keine' !== mb_strtolower( rtrim( $e, '.' ) ) ) ) );
-		$atc         = array_values( array_unique( array_filter( array_map( 'trim', explode( ',', implode( ',', array_column( $zeilen, 'atc_code' ) ) ) ) ) ) );
-		$atc         = array_filter( $atc, static fn( $c ) => (bool) preg_match( '/^[A-Z]\d{2}([A-Z]([A-Z](\d{2})?)?)?$/', $c ) );
+		$atc         = $db->atc_je_wirkstoff()[ $name ] ?? array();
 		$staende     = array_filter( array_column( $zeilen, 'stand' ) );
 		$stand       = $staende ? max( $staende ) : null;
 		$links       = array_values( array_unique( array_filter( array_column( $zeilen, 'monographie_link' ) ) ) );

@@ -24,6 +24,8 @@
 .sappdose-liste li a:hover { background: var(--sappdose-flaeche); }
 .sappdose-treffer .sappdose-leer { padding: .55rem .75rem; }
 .sappdose-neben { opacity: .7; font-size: .92em; }
+.sappdose-atc-code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .85em; opacity: .75; margin-left: .35rem; }
+.sappdose-neben { display: block; }
 
 .sappdose-liste { list-style: none; margin: 0 0 1.5rem; padding: 0; max-width: 40rem; border: 1px solid var(--sappdose-linie); border-radius: 4px; }
 

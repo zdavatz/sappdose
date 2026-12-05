@@ -212,7 +212,8 @@ final class Sappdose_Plugin {
 		}
 
 		$feld        = self::empfehlung_feld();
-		$empfehlung  = array_values( array_unique( array_filter( array_map( static fn( $z ) => self::fliesstext( $z[ $feld ] ), $zeilen ) ) ) );
+		// «keine» in der XLSX heisst: keine Empfehlung für SAPPdose, also kein Kasten.
+		$empfehlung  = array_values( array_unique( array_filter( array_map( static fn( $z ) => self::fliesstext( $z[ $feld ] ), $zeilen ), static fn( $e ) => '' !== $e && 'keine' !== mb_strtolower( rtrim( $e, '.' ) ) ) ) );
 		$atc         = array_values( array_unique( array_filter( array_map( 'trim', explode( ',', implode( ',', array_column( $zeilen, 'atc_code' ) ) ) ) ) ) );
 		$atc         = array_filter( $atc, static fn( $c ) => (bool) preg_match( '/^[A-Z]\d{2}([A-Z]([A-Z](\d{2})?)?)?$/', $c ) );
 		$staende     = array_filter( array_column( $zeilen, 'stand' ) );
@@ -253,7 +254,7 @@ final class Sappdose_Plugin {
 			$html .= '<tr' . ( $offen ? ' class="sappdose-offen"' : '' ) . '>';
 			foreach ( $spalten as $f => $titel ) {
 				$wert  = self::text( $z[ $f ] );
-				$html .= '<td data-label="' . esc_attr( $titel ) . '">' . ( '' === $wert ? '–' : nl2br( esc_html( $wert ) ) );
+				$html .= '<td data-label="' . esc_attr( $titel ) . '">' . ( '' === $wert || '-' === $wert || '–' === $wert ? '–' : nl2br( esc_html( $wert ) ) );
 				if ( $offen && 'indikation' === $f ) {
 					$html .= ' <span class="sappdose-badge">in Klärung</span>';
 				}

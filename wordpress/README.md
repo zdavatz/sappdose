@@ -10,16 +10,26 @@ Plugin-Ordner `sappdose/` nach `wp-content/plugins/` kopieren, aktivieren und
 auf einer Seite den Shortcode `[sappdose]` einsetzen (Elementor: Widget
 «Shortcode»). Die Seite zeigt dann:
 
-- Klick ins leere Suchfeld: alle Wirkstoffe alphabetisch
+- Klick ins leere Suchfeld: alle Wirkstoffe alphabetisch, mit ATC-Code
 - Suchfeld mit Vorschlägen während der Eingabe (Wirkstoff, ATC-Code,
-  Indikation; Präfixsuche, Umlaute egal)
+  Indikation; Präfixsuche, Umlaute egal): Name und ATC-Code, darunter
+  Indikation und Applikationsart
 - Trefferliste (`?sappdose_q=…`) und Wirkstoffseite (`?wirkstoff=<slug>`, mit
   eigenem Suchfeld zum Weitersuchen) mit
   SAPP-Empfehlung, ATC-Codes, Dosierungstabelle (1.–3. Trimenon, Stillzeit,
   peripartal), Link zur Monographie und Stand der Empfehlung
+- Empfehlung «keine» erscheint nicht (kein Kasten); «-» wie leere Zelle («–»)
+- unbekannter Wirkstoff: HTTP 404
 - auf dem Handy die Tabelle als Karten
 
-REST: `GET /wp-json/sappdose/v1/suche?q=parac` (für die Vorschläge).
+ATC-Codes kommen aus der Tabelle `atc` (nur gültige Codes).
+
+REST: `GET /wp-json/sappdose/v1/suche?q=parac` (Vorschläge), ohne `q` alle
+Wirkstoffe. Antworten 5 Minuten im Cache; die Such-URL enthält
+`v=<Plugin-Version>-<Datenbank>`, damit nach einem Update sofort neue Daten
+kommen. Bei Änderungen an JS/CSS/REST die Version in `sappdose.php` erhöhen.
+
+Fehlermeldungen mit Pfaden sehen nur Admins.
 
 ## Datenbank
 

@@ -29,6 +29,16 @@ Monographien (Paywall) später über rustpay (github.com/zdavatz/rustpay).
   Hochladen: `rsync -a --delete wordpress/sappdose/
   sappdose.wordpress.com@ssh.wp.com:/srv/htdocs/wp-content/plugins/sappdose/`;
   Datenbank als `.neu` hochladen, dann `mv`.
+- Fachinformation verlinken: Die XLSX hat keine Swissmedic-Nummern, nur
+  ATC. Am 05.12.2026 der SAPP vorgeschlagen: (1) über ATC zur Präparateliste
+  (`https://amiko.oddb.org/?atc_query=<ATC>` oder ch.oddb.org), (2) Spalte
+  «Swissmedic-Nr.» in der XLSX → Direktlink
+  `https://amiko.oddb.org/de/fi/gtin/<GTIN>`; GTIN über
+  `https://amiko.oddb.org/regnr?lang=de&regnr=<Nr>` (packinfos). Antwort
+  steht aus, noch nichts eingebaut.
+- Offene Fragen an die SAPP (Mail 05.12.2026): Auftrag, frei sichtbare
+  Empfehlungsspalte («Empfehlung für SAPPdose» ist bei 183 von 255 Zeilen
+  «keine»), gelbe Einträge, TWINT-Konto, IBAN für die QR-Rechnung.
 - 30.11.2026: Vorschlag (PDF) an die SAPP gesendet, danach der öffentliche
   SSH-Schlüssel (`~/.ssh/id_ed25519.pub`, SHA256:EC62LTwtpY7ay8Ovacsbx56MEDYGKTv4qdaHqG7Crhs).
   Am 05.12.2026 hat die SAPP ihn an die Seite gehängt; der Zugang funktioniert.

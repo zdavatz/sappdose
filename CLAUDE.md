@@ -36,6 +36,10 @@ Monographien (Paywall) später über rustpay (github.com/zdavatz/rustpay).
   nicht 0.42: dort sind Namen `&str` statt Bytes)
 - `src/db.rs`: Schema, Import als neue Version, ATC-Aufteilung, Prüfdatum
   («MM.JJJJ» am Textende → `stand`), FTS5-Suche
+- `wordpress/sappdose/`: WordPress-Plugin (PHP), liest `sappdose.sqlite` nur
+  (PDO, read-only), Shortcode `[sappdose]`, REST `sappdose/v1/suche`. Lokal
+  testen: PHP gibt es nur in `~/roots/debian` (`debian php …`, Pfade unter
+  /tmp mit `DEBIAN_MAP` einblenden)
 - `src/bin/md2pdf.rs`: Markdown → PDF (genpdf 0.2, pulldown-cmark)
 - `daten/`: XLSX-Dateien der SAPP (im Repository); `*.sqlite` und `*.json`
   werden erzeugt und nicht eingecheckt

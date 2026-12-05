@@ -1,0 +1,56 @@
+/* SAPPdose – übernimmt Schrift und Farben des Themes, nur Abstände und Tabelle. */
+.sappdose { --sappdose-linie: rgba(0, 0, 0, .15); --sappdose-flaeche: rgba(0, 0, 0, .04); }
+.sappdose, .sappdose *, .sappdose *::before { box-sizing: border-box; }
+
+.sappdose-suche { position: relative; max-width: 40rem; margin: 0 0 1.5rem; }
+.sappdose-label { display: block; font-weight: 600; margin-bottom: .4rem; }
+.sappdose-feld { display: flex; gap: .5rem; }
+.sappdose-feld input { flex: 1; min-width: 0; font-size: 1.05rem; padding: .6rem .75rem; }
+.sappdose-feld button { padding: .6rem 1rem; cursor: pointer; }
+
+.sappdose-treffer {
+	position: absolute; z-index: 50; left: 0; right: 0; top: 100%;
+	margin: .25rem 0 0; padding: 0; list-style: none;
+	max-height: 22rem; overflow-y: auto;
+	background: #fff; border: 1px solid var(--sappdose-linie); border-radius: 4px;
+	box-shadow: 0 6px 18px rgba(0, 0, 0, .12);
+}
+.sappdose-treffer li a,
+.sappdose-liste li a { display: block; padding: .55rem .75rem; text-decoration: none; color: inherit; }
+.sappdose-treffer li + li,
+.sappdose-liste li + li { border-top: 1px solid var(--sappdose-linie); }
+.sappdose-treffer .sappdose-aktiv a,
+.sappdose-treffer li a:hover,
+.sappdose-liste li a:hover { background: var(--sappdose-flaeche); }
+.sappdose-treffer .sappdose-leer { padding: .55rem .75rem; }
+.sappdose-neben { opacity: .7; font-size: .92em; }
+
+.sappdose-liste { list-style: none; margin: 0 0 1.5rem; padding: 0; max-width: 40rem; border: 1px solid var(--sappdose-linie); border-radius: 4px; }
+
+.sappdose-wirkstoff h2 { margin-bottom: .25rem; }
+.sappdose-atc { margin-top: 0; opacity: .75; }
+.sappdose-empfehlung { padding: .75rem 1rem; background: var(--sappdose-flaeche); border-left: 3px solid currentColor; margin: 1rem 0 1.5rem; }
+.sappdose-empfehlung h3 { margin-top: 0; font-size: 1rem; }
+.sappdose-empfehlung p:last-child { margin-bottom: 0; }
+.sappdose-hinweis { margin-top: -.25rem; opacity: .7; font-size: .92em; }
+
+.sappdose-tabelle-rahmen { overflow-x: auto; }
+.sappdose-tabelle { width: 100%; border-collapse: collapse; font-size: .95rem; }
+.sappdose-tabelle th, .sappdose-tabelle td { text-align: left; vertical-align: top; padding: .5rem .6rem; border: 1px solid var(--sappdose-linie); }
+.sappdose-tabelle thead th { background: var(--sappdose-flaeche); }
+.sappdose-offen td { background: rgba(255, 200, 0, .12); }
+.sappdose-badge { display: inline-block; font-size: .75rem; padding: .05rem .4rem; border-radius: 3px; background: rgba(255, 170, 0, .25); white-space: nowrap; }
+
+.sappdose-stand, .sappdose-datenstand, .sappdose-zurueck { font-size: .9em; opacity: .75; }
+.sappdose-fehler { padding: .75rem 1rem; border: 1px solid #d63638; color: #8a1f1f; }
+
+/* Handy: jede Zeile als Karte, Spaltentitel aus data-label. */
+@media (max-width: 640px) {
+	.sappdose-tabelle thead { display: none; }
+	.sappdose-tabelle, .sappdose-tabelle tbody, .sappdose-tabelle tr, .sappdose-tabelle td { display: block; width: 100%; }
+	.sappdose-tabelle tr { border: 1px solid var(--sappdose-linie); border-radius: 4px; margin-bottom: .75rem; }
+	.sappdose-tabelle td { border: 0; border-top: 1px solid var(--sappdose-linie); display: grid; grid-template-columns: 8.5rem 1fr; gap: .5rem; }
+	.sappdose-tabelle td:first-child { border-top: 0; font-weight: 600; }
+	.sappdose-tabelle td::before { content: attr(data-label); font-weight: 600; opacity: .7; }
+	.sappdose-feld { flex-direction: column; }
+}

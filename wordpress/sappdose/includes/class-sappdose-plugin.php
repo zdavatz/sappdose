@@ -1,0 +1,368 @@
+<?php
+/**
+ * Shortcode [sappdose], REST-Schnittstelle für die Suchvorschläge und die
+ * Einstellungsseite.
+ */
+
+defined( 'ABSPATH' ) || exit;
+
+final class Sappdose_Plugin {
+
+	private static string $datei;
+	private static ?Sappdose_DB $db     = null;
+	private static ?string $db_fehler   = null;
+
+	public static function start( string $datei ): void {
+		self::$datei = $datei;
+		add_action( 'init', array( self::class, 'init' ) );
+		add_action( 'rest_api_init', array( self::class, 'rest' ) );
+		add_action( 'admin_menu', array( self::class, 'menu' ) );
+		add_action( 'admin_init', array( self::class, 'einstellungen' ) );
+	}
+
+	public static function init(): void {
+		add_shortcode( 'sappdose', array( self::class, 'shortcode' ) );
+		$url = plugins_url( 'assets/', self::$datei );
+		wp_register_style( 'sappdose', $url . 'sappdose.css', array(), SAPPDOSE_VERSION );
+		wp_register_script( 'sappdose', $url . 'sappdose.js', array(), SAPPDOSE_VERSION, true );
+	}
+
+	/** Die Datenbank, oder null mit Fehler in self::$db_fehler. */
+	public static function db(): ?Sappdose_DB {
+		if ( self::$db || self::$db_fehler ) {
+			return self::$db;
+		}
+		if ( ! extension_loaded( 'pdo_sqlite' ) ) {
+			self::$db_fehler = 'PHP-Erweiterung pdo_sqlite fehlt.';
+			return null;
+		}
+		$pfad = Sappdose_DB::pfad();
+		if ( ! $pfad ) {
+			self::$db_fehler = 'Datenbank nicht gefunden. Gesucht: ' . implode( ', ', Sappdose_DB::kandidaten() );
+			return null;
+		}
+		try {
+			self::$db = new Sappdose_DB( $pfad );
+		} catch ( Throwable $e ) {
+			self::$db_fehler = 'Datenbank lässt sich nicht öffnen: ' . $e->getMessage();
+		}
+		return self::$db;
+	}
+
+	private static function ohne_offene(): bool {
+		return 'verbergen' === get_option( 'sappdose_offene', 'hinweis' );
+	}
+
+	private static function empfehlung_feld(): string {
+		$f = get_option( 'sappdose_empfehlung', 'kurzempfehlung' );
+		return 'empfehlung_monographie' === $f ? $f : 'kurzempfehlung';
+	}
+
+	public static function slug( string $wirkstoff ): string {
+		return sanitize_title( $wirkstoff );
+	}
+
+	/** Adresse der Wirkstoffseite: die Seite mit dem Shortcode, ?wirkstoff=<slug>. */
+	private static function wirkstoff_url( string $wirkstoff, string $basis ): string {
+		return add_query_arg( 'wirkstoff', self::slug( $wirkstoff ), $basis );
+	}
+
+	/* ---------------------------------------------------------------- REST */
+
+	public static function rest(): void {
+		register_rest_route(
+			'sappdose/v1',
+			'/suche',
+			array(
+				'methods'             => 'GET',
+				'permission_callback' => '__return_true',
+				'args'                => array(
+					'q'     => array( 'type' => 'string', 'required' => true ),
+					'seite' => array( 'type' => 'string', 'required' => false ),
+				),
+				'callback'            => array( self::class, 'rest_suche' ),
+			)
+		);
+	}
+
+	public static function rest_suche( WP_REST_Request $req ) {
+		$q = mb_substr( sanitize_text_field( (string) $req->get_param( 'q' ) ), 0, 100 );
+		$db = self::db();
+		if ( ! $db ) {
+			return new WP_Error( 'sappdose_db', self::$db_fehler, array( 'status' => 503 ) );
+		}
+		$basis = esc_url_raw( (string) $req->get_param( 'seite' ) ) ?: home_url( '/' );
+		$aus   = array();
+		foreach ( $db->suche( $q, 20, self::ohne_offene() ) as $r ) {
+			$aus[] = array(
+				'wirkstoff'       => $r['wirkstoff'],
+				'atc'             => $r['atc_code'],
+				'indikation'      => $r['indikation'],
+				'applikationsart' => self::eine_zeile( $r['applikationsart'] ),
+				'url'             => self::wirkstoff_url( $r['wirkstoff'], $basis ),
+			);
+		}
+		$antwort = rest_ensure_response( $aus );
+		$antwort->header( 'Cache-Control', 'public, max-age=300' );
+		return $antwort;
+	}
+
+	/* ----------------------------------------------------------- Shortcode */
+
+	public static function shortcode( $atts = array() ): string {
+		wp_enqueue_style( 'sappdose' );
+		wp_enqueue_script( 'sappdose' );
+		$basis = get_permalink() ?: home_url( '/' );
+		wp_localize_script(
+			'sappdose',
+			'sappdose',
+			array(
+				'rest'  => esc_url_raw( rest_url( 'sappdose/v1/suche' ) ),
+				'seite' => $basis,
+			)
+		);
+
+		$db = self::db();
+		if ( ! $db ) {
+			return current_user_can( 'manage_options' )
+				? '<div class="sappdose sappdose-fehler">SAPPdose: ' . esc_html( self::$db_fehler ) . '</div>'
+				: '<div class="sappdose sappdose-fehler">Die Wirkstoffsuche ist im Moment nicht verfügbar.</div>';
+		}
+
+		$slug = isset( $_GET['wirkstoff'] ) ? sanitize_title( wp_unslash( $_GET['wirkstoff'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification
+		$q    = isset( $_GET['sappdose_q'] ) ? sanitize_text_field( wp_unslash( $_GET['sappdose_q'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification
+
+		try {
+			$html = '' !== $slug ? self::wirkstoff_seite( $db, $slug, $basis ) : self::suchseite( $db, $q, $basis );
+		} catch ( Throwable $e ) {
+			$html = '<div class="sappdose-fehler">' . esc_html( current_user_can( 'manage_options' ) ? $e->getMessage() : 'Fehler beim Lesen der Datenbank.' ) . '</div>';
+		}
+		return '<div class="sappdose">' . $html . self::datenstand( $db ) . '</div>';
+	}
+
+	private static function suchformular( string $q, string $basis ): string {
+		return '<form class="sappdose-suche" role="search" method="get" action="' . esc_url( $basis ) . '">'
+			. '<label for="sappdose-q" class="sappdose-label">Wirkstoff, ATC-Code oder Indikation</label>'
+			. '<div class="sappdose-feld">'
+			. '<input id="sappdose-q" name="sappdose_q" type="search" autocomplete="off" spellcheck="false" value="' . esc_attr( $q ) . '" placeholder="z.B. Paracetamol, N02BE01, Hypertonie" aria-autocomplete="list" aria-controls="sappdose-treffer">'
+			. '<button type="submit">Suchen</button>'
+			. '</div>'
+			. '<ul id="sappdose-treffer" class="sappdose-treffer" role="listbox" hidden></ul>'
+			. '</form>';
+	}
+
+	private static function suchseite( Sappdose_DB $db, string $q, string $basis ): string {
+		$html = self::suchformular( $q, $basis );
+		if ( '' === $q ) {
+			return $html;
+		}
+		$treffer = $db->suche( $q, 50, self::ohne_offene() );
+		if ( ! $treffer ) {
+			return $html . '<p class="sappdose-leer">Keine Treffer für «' . esc_html( $q ) . '».</p>';
+		}
+		$html .= '<ul class="sappdose-liste">';
+		foreach ( $treffer as $r ) {
+			$html .= '<li>' . self::treffer_html( $r, $basis ) . '</li>';
+		}
+		return $html . '</ul>';
+	}
+
+	private static function treffer_html( array $r, string $basis ): string {
+		$neben = array_filter( array( $r['indikation'], self::eine_zeile( $r['applikationsart'] ) ) );
+		return '<a href="' . esc_url( self::wirkstoff_url( $r['wirkstoff'], $basis ) ) . '">'
+			. '<strong>' . esc_html( $r['wirkstoff'] ) . '</strong>'
+			. ( $neben ? ' <span class="sappdose-neben">' . esc_html( implode( ' · ', $neben ) ) . '</span>' : '' )
+			. '</a>';
+	}
+
+	private static function wirkstoff_seite( Sappdose_DB $db, string $slug, string $basis ): string {
+		$name = null;
+		foreach ( $db->wirkstoffe() as $w ) {
+			if ( self::slug( $w ) === $slug ) {
+				$name = $w;
+				break;
+			}
+		}
+		$zurueck = '<p class="sappdose-zurueck"><a href="' . esc_url( remove_query_arg( 'wirkstoff', $basis ) ) . '">← Zur Suche</a></p>';
+		$zeilen  = $name ? $db->eintraege( $name, self::ohne_offene() ) : array();
+		if ( ! $zeilen ) {
+			status_header( 404 );
+			return $zurueck . '<p class="sappdose-leer">Dieser Wirkstoff ist nicht in der Datenbank.</p>';
+		}
+
+		$feld        = self::empfehlung_feld();
+		$empfehlung  = array_values( array_unique( array_filter( array_map( static fn( $z ) => self::fliesstext( $z[ $feld ] ), $zeilen ) ) ) );
+		$atc         = array_values( array_unique( array_filter( array_map( 'trim', explode( ',', implode( ',', array_column( $zeilen, 'atc_code' ) ) ) ) ) ) );
+		$atc         = array_filter( $atc, static fn( $c ) => (bool) preg_match( '/^[A-Z]\d{2}([A-Z]([A-Z](\d{2})?)?)?$/', $c ) );
+		$staende     = array_filter( array_column( $zeilen, 'stand' ) );
+		$stand       = $staende ? max( $staende ) : null;
+		$links       = array_values( array_unique( array_filter( array_column( $zeilen, 'monographie_link' ) ) ) );
+
+		$html  = $zurueck . '<article class="sappdose-wirkstoff">';
+		$html .= '<h2>' . esc_html( $name ) . '</h2>';
+		if ( $atc ) {
+			$html .= '<p class="sappdose-atc">ATC: ' . esc_html( implode( ', ', $atc ) ) . '</p>';
+		}
+		if ( $empfehlung ) {
+			$html .= '<section class="sappdose-empfehlung"><h3>SAPP-Empfehlung</h3>';
+			foreach ( $empfehlung as $e ) {
+				$html .= '<p>' . esc_html( $e ) . '</p>';
+			}
+			$html .= '</section>';
+		}
+
+		$spalten = array(
+			'indikation'      => 'Indikation',
+			'applikationsart' => 'Applikationsart',
+			'td_trim1'        => '1. Trimenon',
+			'td_trim2'        => '2. Trimenon',
+			'td_trim3'        => '3. Trimenon',
+			'stillzeit'       => 'Stillzeit',
+			'peripartal'      => 'Peripartal',
+			'bemerkung'       => 'Bemerkung',
+		);
+		$html .= '<h3>Dosierung</h3><p class="sappdose-hinweis">Maximale Tagesdosis.</p>';
+		$html .= '<div class="sappdose-tabelle-rahmen"><table class="sappdose-tabelle"><thead><tr>';
+		foreach ( $spalten as $titel ) {
+			$html .= '<th scope="col">' . esc_html( $titel ) . '</th>';
+		}
+		$html .= '</tr></thead><tbody>';
+		foreach ( $zeilen as $z ) {
+			$offen = ! empty( $z['offene_punkte'] );
+			$html .= '<tr' . ( $offen ? ' class="sappdose-offen"' : '' ) . '>';
+			foreach ( $spalten as $f => $titel ) {
+				$wert  = self::text( $z[ $f ] );
+				$html .= '<td data-label="' . esc_attr( $titel ) . '">' . ( '' === $wert ? '–' : nl2br( esc_html( $wert ) ) );
+				if ( $offen && 'indikation' === $f ) {
+					$html .= ' <span class="sappdose-badge">in Klärung</span>';
+				}
+				$html .= '</td>';
+			}
+			$html .= '</tr>';
+		}
+		$html .= '</tbody></table></div>';
+
+		foreach ( $links as $l ) {
+			if ( wp_http_validate_url( $l ) ) {
+				$html .= '<p class="sappdose-monographie"><a href="' . esc_url( $l ) . '">SAPP-Monographie</a></p>';
+			}
+		}
+		if ( $stand ) {
+			$html .= '<p class="sappdose-stand">Stand der Empfehlung: ' . esc_html( self::monat( $stand ) ) . '</p>';
+		}
+		return $html . '</article>';
+	}
+
+	private static function datenstand( Sappdose_DB $db ): string {
+		$s = $db->stand();
+		if ( ! $s ) {
+			return '';
+		}
+		$t = strtotime( $s['importiert_am'] );
+		return '<p class="sappdose-datenstand">Datenstand: ' . esc_html( $t ? wp_date( 'j.n.Y', $t ) : $s['importiert_am'] )
+			. ' · ' . (int) $s['anzahl'] . ' Einträge</p>';
+	}
+
+	/** Zellentext aufräumen: Leerzeilen und Leerzeichen am Zeilenrand entfernen. */
+	private static function text( ?string $t ): string {
+		if ( null === $t ) {
+			return '';
+		}
+		$zeilen = array_filter( array_map( 'trim', preg_split( '/\R/u', $t ) ?: array() ), 'strlen' );
+		return implode( "\n", $zeilen );
+	}
+
+	/**
+	 * Empfehlungstext: Zeilenumbrüche aus der Excel-Zelle werden Leerzeichen,
+	 * das Prüfdatum «MM.JJJJ» am Ende fällt weg (steht als «Stand» darunter).
+	 */
+	private static function fliesstext( ?string $t ): string {
+		$t = preg_replace( '/\s+/u', ' ', self::text( $t ) );
+		return trim( preg_replace( '/\s*\(?(0[1-9]|1[0-2])\.(19|20)\d{2}\)?\s*$/u', '', $t ) );
+	}
+
+	private static function eine_zeile( ?string $t ): string {
+		return implode( ', ', array_unique( preg_split( '/\s*[\n,]\s*/u', self::text( $t ), -1, PREG_SPLIT_NO_EMPTY ) ?: array() ) );
+	}
+
+	/** «2025-12» → «12.2025». */
+	private static function monat( string $jm ): string {
+		return preg_match( '/^(\d{4})-(\d{2})$/', $jm, $m ) ? $m[2] . '.' . $m[1] : $jm;
+	}
+
+	/* -------------------------------------------------------- Einstellungen */
+
+	public static function menu(): void {
+		add_options_page( 'SAPPdose', 'SAPPdose', 'manage_options', 'sappdose', array( self::class, 'einstellungsseite' ) );
+	}
+
+	public static function einstellungen(): void {
+		register_setting( 'sappdose', 'sappdose_db_pfad', array( 'type' => 'string', 'sanitize_callback' => 'sanitize_text_field', 'default' => '' ) );
+		register_setting(
+			'sappdose',
+			'sappdose_empfehlung',
+			array(
+				'type'              => 'string',
+				'default'           => 'kurzempfehlung',
+				'sanitize_callback' => static fn( $v ) => 'empfehlung_monographie' === $v ? $v : 'kurzempfehlung',
+			)
+		);
+		register_setting(
+			'sappdose',
+			'sappdose_offene',
+			array(
+				'type'              => 'string',
+				'default'           => 'hinweis',
+				'sanitize_callback' => static fn( $v ) => 'verbergen' === $v ? $v : 'hinweis',
+			)
+		);
+	}
+
+	public static function einstellungsseite(): void {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			return;
+		}
+		$db = self::db();
+		$s  = $db ? $db->stand() : null;
+		$emp = self::empfehlung_feld();
+		$off = get_option( 'sappdose_offene', 'hinweis' );
+		?>
+		<div class="wrap">
+			<h1>SAPPdose</h1>
+			<h2>Datenbank</h2>
+			<?php if ( $db && $s ) : ?>
+				<p>Datei: <code><?php echo esc_html( Sappdose_DB::pfad() ); ?></code><br>
+				Quelle: <?php echo esc_html( $s['dateiname'] ); ?>, importiert am <?php echo esc_html( $s['importiert_am'] ); ?>, <?php echo (int) $s['anzahl']; ?> Einträge</p>
+			<?php else : ?>
+				<p style="color:#b32d2e"><?php echo esc_html( self::$db_fehler ?: 'Keine Daten.' ); ?></p>
+			<?php endif; ?>
+			<form method="post" action="options.php">
+				<?php settings_fields( 'sappdose' ); ?>
+				<table class="form-table" role="presentation">
+					<tr>
+						<th scope="row"><label for="sappdose_db_pfad">Pfad zur Datenbank</label></th>
+						<td><input name="sappdose_db_pfad" id="sappdose_db_pfad" type="text" class="large-text code" value="<?php echo esc_attr( get_option( 'sappdose_db_pfad', '' ) ); ?>">
+						<p class="description">Leer lassen für die Standardorte: <?php echo esc_html( implode( ', ', Sappdose_DB::kandidaten() ) ); ?></p></td>
+					</tr>
+					<tr>
+						<th scope="row">Frei sichtbare Empfehlung</th>
+						<td>
+							<label><input type="radio" name="sappdose_empfehlung" value="kurzempfehlung" <?php checked( $emp, 'kurzempfehlung' ); ?>> «Empfehlung für SAPPdose» (Kurzempfehlung)</label><br>
+							<label><input type="radio" name="sappdose_empfehlung" value="empfehlung_monographie" <?php checked( $emp, 'empfehlung_monographie' ); ?>> «Empfehlung gemäss SAPP-Monographie»</label>
+						</td>
+					</tr>
+					<tr>
+						<th scope="row">Gelb markierte Einträge</th>
+						<td>
+							<label><input type="radio" name="sappdose_offene" value="hinweis" <?php checked( $off, 'hinweis' ); ?>> mit Hinweis «in Klärung» anzeigen</label><br>
+							<label><input type="radio" name="sappdose_offene" value="verbergen" <?php checked( $off, 'verbergen' ); ?>> verbergen</label>
+						</td>
+					</tr>
+				</table>
+				<?php submit_button(); ?>
+			</form>
+			<p>Einbinden: Shortcode <code>[sappdose]</code> auf einer Seite (in Elementor: Widget «Shortcode»).</p>
+		</div>
+		<?php
+	}
+}

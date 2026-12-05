@@ -49,6 +49,11 @@ Die Datenbank entsteht bei ywesee, nicht auf der Webseite:
    Auf sappdose.ch geprüft: PHP 8.3, SQLite 3.46.1 mit FTS5. Auf der
    Webseite gibt es weder Upload noch Import.
 
+## WordPress-Plugin
+
+Im Ordner `wordpress/sappdose/`, Beschreibung in [wordpress/README.md](wordpress/README.md).
+Shortcode `[sappdose]`: Suche mit Vorschlägen und Wirkstoffseite mit Dosierungstabelle.
+
 ## md2pdf
 
 Ein zweites Programm schreibt einfaches Markdown (Überschriften, Absätze,

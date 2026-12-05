@@ -10,6 +10,7 @@ Plugin-Ordner `sappdose/` nach `wp-content/plugins/` kopieren, aktivieren und
 auf einer Seite den Shortcode `[sappdose]` einsetzen (Elementor: Widget
 «Shortcode»). Die Seite zeigt dann:
 
+- Klick ins leere Suchfeld: alle Wirkstoffe alphabetisch
 - Suchfeld mit Vorschlägen während der Eingabe (Wirkstoff, ATC-Code,
   Indikation; Präfixsuche, Umlaute egal)
 - Trefferliste (`?sappdose_q=…`) und Wirkstoffseite (`?wirkstoff=<slug>`, mit

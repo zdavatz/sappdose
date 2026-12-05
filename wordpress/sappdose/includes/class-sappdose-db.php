@@ -111,8 +111,14 @@ final class Sappdose_DB {
 	}
 
 	/** Alle Wirkstoffe der aktuellen Version, alphabetisch. */
-	public function wirkstoffe(): array {
-		return $this->pdo->query( 'SELECT DISTINCT wirkstoff FROM aktuell ORDER BY wirkstoff COLLATE NOCASE' )->fetchAll( PDO::FETCH_COLUMN );
+	public function wirkstoffe( bool $ohne_offene = false ): array {
+		$sql = $ohne_offene
+			? 'SELECT DISTINCT wirkstoff FROM aktuell WHERE offene_punkte IS NULL'
+			: 'SELECT DISTINCT wirkstoff FROM aktuell';
+		$w   = $this->pdo->query( $sql )->fetchAll( PDO::FETCH_COLUMN );
+		// Alphabetisch wie im Deutschen: Ä bei A, nicht hinter Z.
+		usort( $w, static fn( $a, $b ) => strcmp( remove_accents( mb_strtolower( $a ) ), remove_accents( mb_strtolower( $b ) ) ) );
+		return $w;
 	}
 
 	/** Alle Zeilen eines Wirkstoffs, in der Reihenfolge der XLSX-Datei. */

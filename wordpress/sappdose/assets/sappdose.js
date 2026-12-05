@@ -11,6 +11,7 @@
 	var timer = null;
 	var anfrage = 0;
 	var aktiv = -1;
+	var alle = null;
 
 	function leeren() {
 		liste.innerHTML = '';
@@ -52,10 +53,18 @@
 
 	function suchen() {
 		var q = input.value.trim();
+		if (q.length === 0) {
+			alleZeigen();
+			return;
+		}
 		if (q.length < 2) {
 			leeren();
 			return;
 		}
+		laden(q, function (treffer) { zeigen(treffer); });
+	}
+
+	function laden(q, fertig) {
 		var nr = ++anfrage;
 		var url = cfg.rest + (cfg.rest.indexOf('?') < 0 ? '?' : '&') +
 			'q=' + encodeURIComponent(q) + '&seite=' + encodeURIComponent(cfg.seite);
@@ -63,11 +72,37 @@
 			.then(function (r) { return r.ok ? r.json() : []; })
 			.then(function (treffer) {
 				if (nr === anfrage) {
-					zeigen(Array.isArray(treffer) ? treffer : []);
+					fertig(Array.isArray(treffer) ? treffer : []);
 				}
 			})
 			.catch(function () {});
 	}
+
+	/* Leeres Feld: alle Wirkstoffe (einmal geladen, dann aus dem Speicher). */
+	function alleZeigen() {
+		if (alle) {
+			++anfrage;
+			zeigen(alle);
+			return;
+		}
+		laden('', function (liste) {
+			alle = liste;
+			if (input.value.trim() === '') {
+				zeigen(alle);
+			}
+		});
+	}
+
+	input.addEventListener('focus', function () {
+		if (input.value.trim() === '') {
+			alleZeigen();
+		}
+	});
+	input.addEventListener('click', function () {
+		if (input.value.trim() === '' && liste.hidden) {
+			alleZeigen();
+		}
+	});
 
 	function markieren(i) {
 		var optionen = liste.querySelectorAll('[role=option]');

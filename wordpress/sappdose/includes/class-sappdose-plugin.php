@@ -103,7 +103,7 @@ final class Sappdose_Plugin {
 				'methods'             => 'GET',
 				'permission_callback' => '__return_true',
 				'args'                => array(
-					'q'     => array( 'type' => 'string', 'required' => true ),
+					'q'     => array( 'type' => 'string', 'required' => false, 'default' => '' ),
 					'seite' => array( 'type' => 'string', 'required' => false ),
 				),
 				'callback'            => array( self::class, 'rest_suche' ),
@@ -120,6 +120,18 @@ final class Sappdose_Plugin {
 		}
 		$basis = esc_url_raw( (string) $req->get_param( 'seite' ) ) ?: home_url( '/' );
 		$aus   = array();
+		if ( '' === trim( $q ) ) {
+			// Leeres Suchfeld: alle Wirkstoffe, alphabetisch.
+			foreach ( $db->wirkstoffe( self::ohne_offene() ) as $w ) {
+				$aus[] = array(
+					'wirkstoff' => $w,
+					'url'       => self::wirkstoff_url( $w, $basis ),
+				);
+			}
+			$antwort = rest_ensure_response( $aus );
+			$antwort->header( 'Cache-Control', 'public, max-age=300' );
+			return $antwort;
+		}
 		foreach ( $db->suche( $q, 20, self::ohne_offene() ) as $r ) {
 			$aus[] = array(
 				'wirkstoff'       => $r['wirkstoff'],

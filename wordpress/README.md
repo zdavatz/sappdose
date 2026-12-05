@@ -12,7 +12,8 @@ auf einer Seite den Shortcode `[sappdose]` einsetzen (Elementor: Widget
 
 - Suchfeld mit Vorschlägen während der Eingabe (Wirkstoff, ATC-Code,
   Indikation; Präfixsuche, Umlaute egal)
-- Trefferliste (`?sappdose_q=…`) und Wirkstoffseite (`?wirkstoff=<slug>`) mit
+- Trefferliste (`?sappdose_q=…`) und Wirkstoffseite (`?wirkstoff=<slug>`, mit
+  eigenem Suchfeld zum Weitersuchen) mit
   SAPP-Empfehlung, ATC-Codes, Dosierungstabelle (1.–3. Trimenon, Stillzeit,
   peripartal), Link zur Monographie und Stand der Empfehlung
 - auf dem Handy die Tabelle als Karten

@@ -41,7 +41,7 @@
 .sappdose-offen td { background: rgba(255, 200, 0, .12); }
 .sappdose-badge { display: inline-block; font-size: .75rem; padding: .05rem .4rem; border-radius: 3px; background: rgba(255, 170, 0, .25); white-space: nowrap; }
 
-.sappdose-stand, .sappdose-datenstand, .sappdose-zurueck { font-size: .9em; opacity: .75; }
+.sappdose-stand, .sappdose-datenstand { font-size: .9em; opacity: .75; }
 .sappdose-fehler { padding: .75rem 1rem; border: 1px solid #d63638; color: #8a1f1f; }
 
 /* Handy: jede Zeile als Karte, Spaltentitel aus data-label. */

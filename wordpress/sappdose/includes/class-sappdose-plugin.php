@@ -204,7 +204,8 @@ final class Sappdose_Plugin {
 
 	private static function wirkstoff_seite( Sappdose_DB $db, string $slug, string $basis ): string {
 		$name = self::wirkstoff_name( $db, $slug );
-		$zurueck = '<p class="sappdose-zurueck"><a href="' . esc_url( remove_query_arg( 'wirkstoff', $basis ) ) . '">← Zur Suche</a></p>';
+		// Suchfeld auch auf der Wirkstoffseite, damit man direkt weitersuchen kann.
+		$zurueck = self::suchformular( '', $basis );
 		$zeilen  = $name ? $db->eintraege( $name, self::ohne_offene() ) : array();
 		if ( ! $zeilen ) {
 			return $zurueck . '<p class="sappdose-leer">Dieser Wirkstoff ist nicht in der Datenbank.</p>';

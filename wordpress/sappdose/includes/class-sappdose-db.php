@@ -23,8 +23,13 @@ final class Sappdose_DB {
 	 * Wo die Datenbank liegt, in dieser Reihenfolge:
 	 * 1. Konstante SAPPDOSE_DB (wp-config.php)
 	 * 2. Einstellung «Pfad zur Datenbank»
-	 * 3. ~/sappdose/sappdose.sqlite (Home-Verzeichnis, ausserhalb des Web-Verzeichnisses)
-	 * 4. wp-content/sappdose/sappdose.sqlite
+	 * 3. .sappdose/sappdose.sqlite neben wp-content (auf sappdose.ch
+	 *    /srv/htdocs/.sappdose/; Verzeichnisse mit Punkt liefert der Webserver
+	 *    nicht aus, die Datei ist also nicht herunterladbar)
+	 * 4. ~/sappdose/sappdose.sqlite (lokal; auf WordPress.com sieht das Web-PHP
+	 *    das Home-Verzeichnis nicht)
+	 *
+	 * Nie unter wp-content ablegen: dort ist die Datei öffentlich abrufbar.
 	 *
 	 * @return string[] die Kandidaten, der erste lesbare gilt.
 	 */
@@ -37,6 +42,7 @@ final class Sappdose_DB {
 		if ( '' !== $option ) {
 			$k[] = $option;
 		}
+		$k[]  = dirname( WP_CONTENT_DIR ) . '/.sappdose/sappdose.sqlite';
 		$home = getenv( 'HOME' );
 		if ( ! $home && function_exists( 'posix_getpwuid' ) && function_exists( 'posix_geteuid' ) ) {
 			$info = posix_getpwuid( posix_geteuid() );
@@ -45,7 +51,6 @@ final class Sappdose_DB {
 		if ( $home ) {
 			$k[] = rtrim( $home, '/' ) . '/sappdose/sappdose.sqlite';
 		}
-		$k[] = WP_CONTENT_DIR . '/sappdose/sappdose.sqlite';
 		return array_values( array_unique( $k ) );
 	}
 

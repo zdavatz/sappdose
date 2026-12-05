@@ -21,6 +21,14 @@ Monographien (Paywall) später über rustpay (github.com/zdavatz/rustpay).
 - sappdose.ch: WordPress.com «Atomic» (Hosting-Funktionen), PHP 8.3. SSH ist
   an (`ssh sappdose.wordpress.com@ssh.wp.com`, mit `~/.ssh/id_ed25519`, seit
   05.12.2026). Nichts an der Live-Seite ändern ohne Zustimmung.
+- Live seit 05.12.2026: Plugin in `/srv/htdocs/wp-content/plugins/sappdose`
+  (aktiv), Datenbank `/srv/htdocs/.sappdose/sappdose.sqlite`. Verzeichnisse
+  mit Punkt liefert nginx nicht aus (403); `wp-content/…` wäre öffentlich
+  herunterladbar, `~` sieht das Web-PHP nicht. Testseite «SAPPdose Test»
+  (ID 1048, `/sappdose-test/`) ist passwortgeschützt, nicht im Menü.
+  Hochladen: `rsync -a --delete wordpress/sappdose/
+  sappdose.wordpress.com@ssh.wp.com:/srv/htdocs/wp-content/plugins/sappdose/`;
+  Datenbank als `.neu` hochladen, dann `mv`.
 - 30.11.2026: Vorschlag (PDF) an die SAPP gesendet, danach der öffentliche
   SSH-Schlüssel (`~/.ssh/id_ed25519.pub`, SHA256:EC62LTwtpY7ay8Ovacsbx56MEDYGKTv4qdaHqG7Crhs).
   Am 05.12.2026 hat die SAPP ihn an die Seite gehängt; der Zugang funktioniert.

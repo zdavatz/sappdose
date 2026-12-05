@@ -25,8 +25,13 @@ Gesucht wird in dieser Reihenfolge, die erste lesbare Datei gilt:
 
 1. Konstante `SAPPDOSE_DB` in `wp-config.php`
 2. Einstellungen → SAPPdose → «Pfad zur Datenbank»
-3. `~/sappdose/sappdose.sqlite` (ausserhalb des Web-Verzeichnisses)
-4. `wp-content/sappdose/sappdose.sqlite`
+3. `.sappdose/sappdose.sqlite` neben `wp-content` (auf sappdose.ch
+   `/srv/htdocs/.sappdose/`); Verzeichnisse mit Punkt liefert der Webserver
+   nicht aus (403)
+4. `~/sappdose/sappdose.sqlite` (nur lokal: auf WordPress.com sieht das
+   Web-PHP das Home-Verzeichnis nicht)
+
+Nie unter `wp-content/` ablegen, dort ist die Datei öffentlich herunterladbar.
 
 Neue Daten: neue `sappdose.sqlite` erzeugen und die alte per SFTP ersetzen
 (erst unter anderem Namen hochladen, dann umbenennen, damit nie eine halbe

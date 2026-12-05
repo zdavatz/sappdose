@@ -18,6 +18,32 @@ final class Sappdose_Plugin {
 		add_action( 'rest_api_init', array( self::class, 'rest' ) );
 		add_action( 'admin_menu', array( self::class, 'menu' ) );
 		add_action( 'admin_init', array( self::class, 'einstellungen' ) );
+		add_action( 'template_redirect', array( self::class, 'status_404' ) );
+	}
+
+	/** Unbekannter Wirkstoff: 404 setzen, bevor die Seite ausgegeben wird. */
+	public static function status_404(): void {
+		if ( ! isset( $_GET['wirkstoff'] ) || ! is_singular() ) { // phpcs:ignore WordPress.Security.NonceVerification
+			return;
+		}
+		$post = get_post();
+		if ( ! $post || ! has_shortcode( $post->post_content, 'sappdose' ) && false === strpos( (string) get_post_meta( $post->ID, '_elementor_data', true ), '[sappdose' ) ) {
+			return;
+		}
+		$db = self::db();
+		if ( $db && null === self::wirkstoff_name( $db, sanitize_title( wp_unslash( $_GET['wirkstoff'] ) ) ) ) { // phpcs:ignore WordPress.Security.NonceVerification
+			status_header( 404 );
+			nocache_headers();
+		}
+	}
+
+	private static function wirkstoff_name( Sappdose_DB $db, string $slug ): ?string {
+		foreach ( $db->wirkstoffe() as $w ) {
+			if ( self::slug( $w ) === $slug ) {
+				return $w;
+			}
+		}
+		return null;
 	}
 
 	public static function init(): void {
@@ -89,7 +115,8 @@ final class Sappdose_Plugin {
 		$q = mb_substr( sanitize_text_field( (string) $req->get_param( 'q' ) ), 0, 100 );
 		$db = self::db();
 		if ( ! $db ) {
-			return new WP_Error( 'sappdose_db', self::$db_fehler, array( 'status' => 503 ) );
+			$meldung = current_user_can( 'manage_options' ) ? self::$db_fehler : 'Die Wirkstoffsuche ist im Moment nicht verfügbar.';
+			return new WP_Error( 'sappdose_db', $meldung, array( 'status' => 503 ) );
 		}
 		$basis = esc_url_raw( (string) $req->get_param( 'seite' ) ) ?: home_url( '/' );
 		$aus   = array();
@@ -176,17 +203,10 @@ final class Sappdose_Plugin {
 	}
 
 	private static function wirkstoff_seite( Sappdose_DB $db, string $slug, string $basis ): string {
-		$name = null;
-		foreach ( $db->wirkstoffe() as $w ) {
-			if ( self::slug( $w ) === $slug ) {
-				$name = $w;
-				break;
-			}
-		}
+		$name = self::wirkstoff_name( $db, $slug );
 		$zurueck = '<p class="sappdose-zurueck"><a href="' . esc_url( remove_query_arg( 'wirkstoff', $basis ) ) . '">← Zur Suche</a></p>';
 		$zeilen  = $name ? $db->eintraege( $name, self::ohne_offene() ) : array();
 		if ( ! $zeilen ) {
-			status_header( 404 );
 			return $zurueck . '<p class="sappdose-leer">Dieser Wirkstoff ist nicht in der Datenbank.</p>';
 		}
 

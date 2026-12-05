@@ -46,7 +46,7 @@ Monographien (Paywall) später über rustpay (github.com/zdavatz/rustpay).
   Server), darum derselbe Ablauf in PHP im Plugin. Erst lokal gebaut und
   getestet, noch nicht auf sappdose.ch; live erst mit echter IBAN der SAPP und
   Zustimmung.
-- Bezahlung über rustpay mit QR-Rechnung im Namen der SAPP. Zahlungen gibt
+- Bezahlung mit QR-Rechnung im Namen der SAPP (Ablauf wie rustpay). Zahlungen gibt
   immer die SAPP frei. TWINT nur, wenn die SAPP sich selbst bei TWINT als
   Geschäftskunde anmeldet.
 

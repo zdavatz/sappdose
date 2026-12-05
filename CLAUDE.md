@@ -8,23 +8,22 @@ importiert. Lizenz GPL-3.0-or-later. Kunde: SAPP; die Webseite ist WordPress
 auf WordPress.com (mit Hosting-Funktionen: Plugins, SFTP). Bezahlung der
 Monographien (Paywall) später über rustpay (github.com/zdavatz/rustpay).
 
-## Betrieb (Stand 30.11.2026)
+## Betrieb (Stand 05.12.2026)
 
 - Datenfluss: SAPP schickt XLSX an ywesee → aus jeder neuen XLSX eine neue
   `sappdose.sqlite` → ywesee lädt sie per SSH/SFTP auf sappdose.ch. Kein
   Bericht- oder Freigabeschritt, kein Upload-Formular und kein Import auf der
   Webseite. Für den Inhalt der XLSX ist die SAPP verantwortlich.
-- Das WordPress-Plugin liest die SQLite-Datei nur. Braucht PHP `pdo_sqlite`
-  mit FTS5; auf sappdose.ch noch **nicht geprüft**. Ersatz: JSON (`sappdose
-  json`) zusätzlich hochladen.
+- Das WordPress-Plugin liest die SQLite-Datei nur, über PHP `pdo_sqlite`.
+  Geprüft am 05.12.2026 per SSH: PHP 8.3.37 mit `pdo_sqlite` und `sqlite3`,
+  SQLite 3.46.1, FTS5 funktioniert. Das JSON (`sappdose json`) braucht es
+  dafür nicht.
 - sappdose.ch: WordPress.com «Atomic» (Hosting-Funktionen), PHP 8.3. SSH ist
-  im Plan enthalten, aber ausgeschaltet; es gibt noch keinen SFTP/SSH-Benutzer.
-  Die SAPP muss ywesee den Zugang einrichten. Nichts an der Live-Seite ändern
-  ohne Zustimmung.
+  an (`ssh sappdose.wordpress.com@ssh.wp.com`, mit `~/.ssh/id_ed25519`, seit
+  05.12.2026). Nichts an der Live-Seite ändern ohne Zustimmung.
 - 30.11.2026: Vorschlag (PDF) an die SAPP gesendet, danach der öffentliche
   SSH-Schlüssel (`~/.ssh/id_ed25519.pub`, SHA256:EC62LTwtpY7ay8Ovacsbx56MEDYGKTv4qdaHqG7Crhs).
-  Die SAPP hinterlegt ihn und schaltet SSH ein, oder sie schickt Benutzername
-  und Passwort, damit ywesee es selbst einrichtet. Antwort steht aus.
+  Am 05.12.2026 hat die SAPP ihn an die Seite gehängt; der Zugang funktioniert.
 - Bezahlung über rustpay mit QR-Rechnung im Namen der SAPP. Zahlungen gibt
   immer die SAPP frei. TWINT nur, wenn die SAPP sich selbst bei TWINT als
   Geschäftskunde anmeldet.

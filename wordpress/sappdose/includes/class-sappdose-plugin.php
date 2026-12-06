@@ -301,6 +301,11 @@ final class Sappdose_Plugin {
 		}
 		$html .= '</tbody></table></div>';
 
+		// Monographie-Links aus der XLSX erst zeigen, wenn die Monographien hinter
+		// der Kasse liegen (Option «sappdose_monographie_links» = '1').
+		if ( '1' !== (string) get_option( 'sappdose_monographie_links', '0' ) ) {
+			$links = array();
+		}
 		foreach ( $links as $l => $titel ) {
 			if ( wp_http_validate_url( $l ) ) {
 				$html .= '<p class="sappdose-monographie"><a href="' . esc_url( $l ) . '">' . esc_html( '' !== $titel ? $titel : 'SAPP-Monographie' ) . '</a></p>';

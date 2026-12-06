@@ -61,11 +61,13 @@ Monographien (Paywall) später über rustpay (github.com/zdavatz/rustpay).
   keine Kopie an die SAPP. Ganzer Ablauf live getestet (Bestellung 1,
   Mails an zdavatz@ywesee.com kamen an, Download = Original-PDF). Der
   Admin-Knopf ist nur per wp-cli (`Sappdose_Kasse::freigeben`) geprüft.
-- Monographien: Auf sappdose.ch liegt nur `Acetylsalicylsaeure.pdf`, öffentlich
-  in der Mediathek (ID 1047); Kopie in `/srv/htdocs/.sappdose/pdf/`. Die
-  übrigen sind im Mitgliederbereich von sappinfo.ch (eigene WordPress-Seite,
-  anderer Hoster, kein Zugriff). Die SAPP soll sagen, wo sie liegen; nicht per
-  Mail anfordern. Mediathek-Kopie erst löschen, wenn die SAPP zustimmt.
+- Monographien: Auf sappdose.ch liegt nur `Acetylsalicylsaeure.pdf`, nur noch
+  geschützt in `/srv/htdocs/.sappdose/pdf/`. Der öffentliche Mediathek-Anhang
+  (ID 1047, `/acetylsalicylsaeure/`) wurde am 07.12.2026 mit Zustimmung der
+  SAPP gelöscht. Die übrigen PDFs: Die SAPP soll sagen, wo sie liegen; nicht
+  per Mail anfordern. Die Monographie-Links aus der XLSX blendet das Plugin
+  aus, bis die Monographien hinter der Kasse liegen (Option
+  `sappdose_monographie_links` = '1' schaltet sie ein).
 - Kasse: Kauf-Knopf und Formular nur auf der Seite `sappdose_seite`
   (heute 1048, Testseite). Die Testbestellung der SAPP wurde freigegeben,
   aber deren Mails kamen bei der SAPP nicht an (auch WordPress-

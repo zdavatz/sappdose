@@ -40,7 +40,11 @@
 .sappdose-tabelle { width: 100%; border-collapse: collapse; font-size: .95rem; }
 .sappdose-tabelle th, .sappdose-tabelle td { text-align: left; vertical-align: top; padding: .5rem .6rem; border: 1px solid var(--sappdose-linie); }
 .sappdose-tabelle thead th { background: var(--sappdose-flaeche); }
-.sappdose-offen td { background: rgba(255, 200, 0, .12); }
+/* Keine Zebrastreifen vom Theme. */
+.sappdose .sappdose-tabelle tbody tr:nth-child(n),
+.sappdose .sappdose-tabelle tbody tr:nth-child(n) > td { background: transparent; }
+.sappdose .sappdose-tabelle tbody tr.sappdose-offen > td { background: rgba(255, 200, 0, .12); }
+.sappdose-fi { margin-top: -.5rem; font-size: .92em; }
 .sappdose-badge { display: inline-block; font-size: .75rem; padding: .05rem .4rem; border-radius: 3px; background: rgba(255, 170, 0, .25); white-space: nowrap; }
 
 .sappdose-stand, .sappdose-datenstand { font-size: .9em; opacity: .75; }

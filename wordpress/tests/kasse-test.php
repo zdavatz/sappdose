@@ -14,6 +14,8 @@ define( 'WP_CONTENT_DIR', '/nicht/da/wp-content' );
 $GLOBALS['optionen'] = array( 'sappdose_kasse_aktiv' => '1' );
 function get_option( $k, $d = false ) { return $GLOBALS['optionen'][ $k ] ?? $d; }
 function update_option( $k, $v ) { $GLOBALS['optionen'][ $k ] = $v; }
+$GLOBALS['seite_id'] = 0;
+function get_queried_object_id() { return $GLOBALS['seite_id']; }
 function esc_html( $s ) { return htmlspecialchars( (string) $s, ENT_QUOTES, 'UTF-8' ); }
 function esc_attr( $s ) { return esc_html( $s ); }
 function esc_url( $s ) { return esc_html( $s ); }
@@ -174,6 +176,13 @@ pruefe( '' === Sappdose_Kasse::knopf( 'Paracetamol', 'x' ), 'Kasse aus: kein Kau
 pruefe( str_contains( Sappdose_Kasse::seite( 'x' ), 'sappdose/v1/datei/' ), 'Kasse aus: verkaufte Download-Links gelten weiter' );
 $GLOBALS['optionen']['sappdose_kasse_aktiv'] = '1';
 pruefe( str_contains( Sappdose_Kasse::knopf( 'Paracetamol', 'https://test.ch/suche/?wirkstoff=paracetamol' ), 'kaufen=paracetamol' ), 'Kasse an: Kauf-Knopf' );
+$GLOBALS['optionen']['sappdose_seite'] = 1048;
+$GLOBALS['seite_id'] = 173;
+pruefe( '' === Sappdose_Kasse::knopf( 'Paracetamol', 'x' ), 'Kasse an, aber andere Seite: kein Kauf-Knopf' );
+$GLOBALS['seite_id'] = 1048;
+pruefe( '' !== Sappdose_Kasse::knopf( 'Paracetamol', 'x' ), 'Kasse an, Kassenseite: Kauf-Knopf' );
+unset( $GLOBALS['optionen']['sappdose_seite'] );
+$GLOBALS['seite_id'] = 0;
 
 array_map( 'unlink', glob( "$ordner/*" ) );
 rmdir( $ordner );

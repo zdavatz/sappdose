@@ -17,6 +17,9 @@ final class Sappdose_DB {
 		'stillzeit', 'peripartal', 'bemerkung', 'monographie_link', 'offene_punkte', 'stand',
 	);
 
+	/** Erst ab der XLSX vom 05.12.2026; in älteren Datenbanken fehlen sie. */
+	public const FELDER_NEU = array( 'stabile_id', 'titel_monographie', 'letztes_update' );
+
 	private PDO $pdo;
 
 	/**
@@ -139,10 +142,16 @@ final class Sappdose_DB {
 	/** Alle Zeilen eines Wirkstoffs, in der Reihenfolge der XLSX-Datei. */
 	public function eintraege( string $wirkstoff, bool $ohne_offene = false ): array {
 		$st = $this->pdo->prepare(
-			'SELECT ' . implode( ', ', self::FELDER ) . ' FROM aktuell WHERE wirkstoff = :w'
+			'SELECT ' . implode( ', ', $this->felder() ) . ' FROM aktuell WHERE wirkstoff = :w'
 			. ( $ohne_offene ? ' AND offene_punkte IS NULL' : '' ) . ' ORDER BY zeile'
 		);
 		$st->execute( array( ':w' => $wirkstoff ) );
 		return $st->fetchAll();
+	}
+
+	/** FELDER plus die neuen Spalten, soweit die Datenbank sie hat. */
+	private function felder(): array {
+		$da = $this->pdo->query( "SELECT name FROM pragma_table_info('eintrag')" )->fetchAll( PDO::FETCH_COLUMN );
+		return array_merge( self::FELDER, array_values( array_intersect( self::FELDER_NEU, $da ) ) );
 	}
 }

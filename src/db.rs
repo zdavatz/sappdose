@@ -40,6 +40,9 @@ CREATE TABLE IF NOT EXISTS eintrag (
     peripartal             TEXT,
     bemerkung              TEXT,
     monographie_link       TEXT,
+    stabile_id             TEXT,             -- «Stabile ID» (ab Datei vom 05.12.2026)
+    titel_monographie      TEXT,
+    letztes_update         TEXT,             -- «letztes Update [Monat/Jahr]», z.B. «9.2025»
     offene_punkte          TEXT,             -- gelb markierte Felder, kommagetrennt
     stand                  TEXT              -- Datum der fachlichen Prüfung (JJJJ-MM), aus «… 12.2025» am Textende
 );
@@ -83,6 +86,16 @@ CREATE VIEW IF NOT EXISTS aktuell AS
 pub fn oeffne(pfad: &std::path::Path) -> Result<Connection> {
     let db = Connection::open(pfad)?;
     db.execute_batch(SCHEMA)?;
+    // Ältere Datenbanken: neue Spalten nachtragen (bestehende Versionen bleiben unverändert).
+    let vorhanden: Vec<String> = db
+        .prepare("SELECT name FROM pragma_table_info('eintrag')")?
+        .query_map([], |r| r.get(0))?
+        .collect::<rusqlite::Result<_>>()?;
+    for s in ["stabile_id", "titel_monographie", "letztes_update"] {
+        if !vorhanden.iter().any(|v| v == s) {
+            db.execute_batch(&format!("ALTER TABLE eintrag ADD COLUMN {s} TEXT"))?;
+        }
+    }
     Ok(db)
 }
 
@@ -176,9 +189,11 @@ pub fn importiere(db: &mut Connection, t: &Tabelle, info: &ImportInfo, erzwingen
                     ins_atc.execute(params![id, code])?;
                 }
             }
-            let stand = [Feld::Kurzempfehlung, Feld::EmpfehlungMonographie]
-                .iter()
-                .find_map(|f| z.werte.get(f).and_then(|t| stand_am_ende(t)));
+            let stand = z.werte.get(&Feld::LetztesUpdate).and_then(|t| monat_jahr(t)).or_else(|| {
+                [Feld::Kurzempfehlung, Feld::EmpfehlungMonographie]
+                    .iter()
+                    .find_map(|f| z.werte.get(f).and_then(|t| stand_am_ende(t)))
+            });
             if let Some(st) = stand {
                 upd_stand.execute(params![st, id])?;
             }
@@ -214,6 +229,14 @@ fn ist_atc(c: &str) -> bool {
 }
 
 /// Sucht ein Prüfdatum «MM.JJJJ» am Ende eines Textes → «JJJJ-MM».
+/// «9.2025» oder «09.2025» (Spalte «letztes Update») → «2025-09».
+pub fn monat_jahr(t: &str) -> Option<String> {
+    let (mm, jjjj) = t.trim().split_once('.')?;
+    let m: u32 = mm.trim().parse().ok()?;
+    let j: u32 = jjjj.trim().parse().ok()?;
+    ((1..=12).contains(&m) && jjjj.trim().len() == 4 && (2000..2100).contains(&j)).then(|| format!("{j:04}-{m:02}"))
+}
+
 pub fn stand_am_ende(t: &str) -> Option<String> {
     let t = t.trim_end().trim_end_matches(|c: char| c == ')' || c == '.' || c.is_whitespace());
     let n = t.len();
@@ -235,6 +258,13 @@ mod tests {
         assert_eq!(atc_codes("N02BE01, N02BE51,N02AJ13"), ["N02BE01", "N02BE51", "N02AJ13"]);
         assert_eq!(atc_codes("A04A"), ["A04A"]);
         assert!(atc_codes("prüfen: kein eindeutiger Treffer in Amiko").is_empty());
+    }
+    #[test]
+    fn update() {
+        assert_eq!(monat_jahr("9.2025").as_deref(), Some("2025-09"));
+        assert_eq!(monat_jahr("12.2024").as_deref(), Some("2024-12"));
+        assert_eq!(monat_jahr("10.202"), None);
+        assert_eq!(monat_jahr("13.2024"), None);
     }
     #[test]
     fn stand() {

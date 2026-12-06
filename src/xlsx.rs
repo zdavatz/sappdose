@@ -27,10 +27,13 @@ pub enum Feld {
     Peripartal,
     Bemerkung,
     MonographieLink,
+    StabileId,
+    TitelMonographie,
+    LetztesUpdate,
 }
 
 impl Feld {
-    pub const ALLE: [Feld; 13] = [
+    pub const ALLE: [Feld; 16] = [
         Feld::Wirkstoff,
         Feld::AtcCode,
         Feld::EmpfehlungMonographie,
@@ -44,6 +47,9 @@ impl Feld {
         Feld::Peripartal,
         Feld::Bemerkung,
         Feld::MonographieLink,
+        Feld::StabileId,
+        Feld::TitelMonographie,
+        Feld::LetztesUpdate,
     ];
 
     /// Spaltenname in der SQLite-Datenbank.
@@ -62,6 +68,9 @@ impl Feld {
             Feld::Peripartal => "peripartal",
             Feld::Bemerkung => "bemerkung",
             Feld::MonographieLink => "monographie_link",
+            Feld::StabileId => "stabile_id",
+            Feld::TitelMonographie => "titel_monographie",
+            Feld::LetztesUpdate => "letztes_update",
         }
     }
 
@@ -75,6 +84,12 @@ impl Feld {
         let trim = hat("trim");
         Some(if hat("link") {
             Feld::MonographieLink
+        } else if t.starts_with("stabile id") || t == "id" {
+            Feld::StabileId
+        } else if hat("titel") && hat("monographie") {
+            Feld::TitelMonographie
+        } else if hat("update") {
+            Feld::LetztesUpdate
         } else if t.starts_with("atc") {
             Feld::AtcCode
         } else if hat("kurzempfehlung") || (hat("empfehlung") && hat("sappdose")) {
@@ -411,6 +426,10 @@ mod tests {
         assert_eq!(f("SAPP-Kurzempfehlung"), Some(Kurzempfehlung));
         assert_eq!(f("Monographielink"), Some(MonographieLink));
         assert_eq!(f("Bemerkungen"), Some(Bemerkung));
+        // Datei vom 05.12.2026
+        assert_eq!(f("Stabile ID"), Some(StabileId));
+        assert_eq!(f("Titel Monographie"), Some(TitelMonographie));
+        assert_eq!(f("letztes Update [Monat/Jahr]"), Some(LetztesUpdate));
         assert_eq!(f("Handelsname"), None);
     }
 }

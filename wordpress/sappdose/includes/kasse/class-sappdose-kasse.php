@@ -44,6 +44,20 @@ final class Sappdose_Kasse {
 		return '1' === (string) get_option( 'sappdose_kasse_aktiv', '0' ) && null !== self::konfig();
 	}
 
+	/**
+	 * Kauf-Knöpfe und Bestellformular gibt es nur auf der Seite aus der
+	 * Einstellung «sappdose_seite» (falls gesetzt). So kann die Suche schon auf
+	 * einer öffentlichen Seite stehen, während die Kasse nur auf der Testseite
+	 * läuft. Rechnungs- und Download-Links gelten überall.
+	 */
+	public static function hier_aktiv(): bool {
+		if ( ! self::aktiv() ) {
+			return false;
+		}
+		$id = (int) get_option( 'sappdose_seite', 0 );
+		return $id <= 0 || ! function_exists( 'get_queried_object_id' ) || get_queried_object_id() === $id;
+	}
+
 	/* ------------------------------------------------------- Konfiguration */
 
 	public static function konfig_pfad(): string {
@@ -419,7 +433,7 @@ final class Sappdose_Kasse {
 		if ( 'POST' !== ( $_SERVER['REQUEST_METHOD'] ?? '' ) || ! isset( $_POST['sappdose_kaufen'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification
 			return;
 		}
-		if ( ! self::aktiv() ) {
+		if ( ! self::hier_aktiv() ) {
 			self::$formular_fehler = 'Die Kasse ist im Moment geschlossen.';
 			return;
 		}
@@ -469,7 +483,7 @@ final class Sappdose_Kasse {
 	}
 
 	private static function kauf_seite( string $id, string $basis ): string {
-		$p = self::aktiv() ? self::produkt( $id ) : null;
+		$p = self::hier_aktiv() ? self::produkt( $id ) : null;
 		if ( ! $p ) {
 			status_header( 404 );
 			return '<p class="sappdose-leer">Dieses Angebot gibt es nicht.</p>';
@@ -523,7 +537,7 @@ final class Sappdose_Kasse {
 
 	/** Kasten «Monographie kaufen» auf der Wirkstoffseite. */
 	public static function knopf( string $wirkstoff, string $basis ): string {
-		if ( ! self::aktiv() ) {
+		if ( ! self::hier_aktiv() ) {
 			return '';
 		}
 		$html = '';
@@ -542,7 +556,7 @@ final class Sappdose_Kasse {
 		if ( null !== $seite ) {
 			return '<div class="sappdose">' . $seite . '</div>';
 		}
-		if ( ! self::aktiv() ) {
+		if ( ! self::hier_aktiv() ) {
 			return '';
 		}
 		$html = '<div class="sappdose"><ul class="sappdose-liste">';

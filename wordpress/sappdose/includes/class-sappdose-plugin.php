@@ -248,13 +248,20 @@ final class Sappdose_Plugin {
 		$atc         = $db->atc_je_wirkstoff()[ $name ] ?? array();
 		$staende     = array_filter( array_column( $zeilen, 'stand' ) );
 		$stand       = $staende ? max( $staende ) : null;
-		$links       = array_values( array_unique( array_filter( array_column( $zeilen, 'monographie_link' ) ) ) );
+		$links       = array();
+		foreach ( $zeilen as $z ) {
+			$l = trim( (string) $z['monographie_link'] );
+			if ( '' !== $l && ! isset( $links[ $l ] ) ) {
+				$links[ $l ] = trim( (string) ( $z['titel_monographie'] ?? '' ) );
+			}
+		}
 
 		$html  = $zurueck . '<article class="sappdose-wirkstoff">';
 		$html .= '<h2>' . esc_html( $name ) . '</h2>';
 		if ( $atc ) {
 			$html .= '<p class="sappdose-atc">ATC: ' . esc_html( implode( ', ', $atc ) ) . '</p>';
 		}
+		$html .= self::fachinformation( $atc );
 		if ( $empfehlung ) {
 			$html .= '<section class="sappdose-empfehlung"><h3>SAPP-Empfehlung</h3>';
 			foreach ( $empfehlung as $e ) {
@@ -273,7 +280,7 @@ final class Sappdose_Plugin {
 			'peripartal'      => 'Peripartal',
 			'bemerkung'       => 'Bemerkung',
 		);
-		$html .= '<h3>Dosierung</h3><p class="sappdose-hinweis">Maximale Tagesdosis.</p>';
+		$html .= '<h3>Dosierung (max. Tagesdosis)</h3>';
 		$html .= '<div class="sappdose-tabelle-rahmen"><table class="sappdose-tabelle"><thead><tr>';
 		foreach ( $spalten as $titel ) {
 			$html .= '<th scope="col">' . esc_html( $titel ) . '</th>';
@@ -294,9 +301,9 @@ final class Sappdose_Plugin {
 		}
 		$html .= '</tbody></table></div>';
 
-		foreach ( $links as $l ) {
+		foreach ( $links as $l => $titel ) {
 			if ( wp_http_validate_url( $l ) ) {
-				$html .= '<p class="sappdose-monographie"><a href="' . esc_url( $l ) . '">SAPP-Monographie</a></p>';
+				$html .= '<p class="sappdose-monographie"><a href="' . esc_url( $l ) . '">' . esc_html( '' !== $titel ? $titel : 'SAPP-Monographie' ) . '</a></p>';
 			}
 		}
 		$html .= Sappdose_Kasse::knopf( $name, $basis );
@@ -304,6 +311,23 @@ final class Sappdose_Plugin {
 			$html .= '<p class="sappdose-stand">Stand der Empfehlung: ' . esc_html( self::monat( $stand ) ) . '</p>';
 		}
 		return $html . '</article>';
+	}
+
+	/**
+	 * Link zu den Präparaten mit diesem ATC-Code in AmiKo (dort die
+	 * Fachinformationen). Nur vollständige Codes (Wirkstoffebene, 7 Zeichen).
+	 */
+	private static function fachinformation( array $atc ): string {
+		$teile = array();
+		foreach ( $atc as $code ) {
+			if ( preg_match( '/^[A-Z]\d\d[A-Z][A-Z]\d\d$/', $code ) ) {
+				$teile[] = '<a href="' . esc_url( 'https://amiko.oddb.org/?atc_query=' . rawurlencode( $code ) ) . '" target="_blank" rel="noopener">' . esc_html( $code ) . '</a>';
+			}
+		}
+		if ( ! $teile ) {
+			return '';
+		}
+		return '<p class="sappdose-fi">Präparate und Fachinformation (AmiKo): ' . implode( ', ', $teile ) . '</p>';
 	}
 
 	private static function datenstand( Sappdose_DB $db ): string {

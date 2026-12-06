@@ -8,7 +8,7 @@ importiert. Lizenz GPL-3.0-or-later. Kunde: SAPP; die Webseite ist WordPress
 auf WordPress.com (mit Hosting-Funktionen: Plugins, SFTP). Bezahlung der
 Monographien (Paywall) später über rustpay (github.com/zdavatz/rustpay).
 
-## Betrieb (Stand 06.12.2026)
+## Betrieb (Stand 06.12.2026, abends)
 
 - Datenfluss: SAPP schickt XLSX an ywesee → aus jeder neuen XLSX eine neue
   `sappdose.sqlite` → ywesee lädt sie per SSH/SFTP auf sappdose.ch. Kein
@@ -28,17 +28,27 @@ Monographien (Paywall) später über rustpay (github.com/zdavatz/rustpay).
   (ID 1048, `/sappdose-test/`) ist passwortgeschützt, nicht im Menü.
   Hochladen: `rsync -a --delete wordpress/sappdose/
   sappdose.wordpress.com@ssh.wp.com:/srv/htdocs/wp-content/plugins/sappdose/`;
-  Datenbank als `.neu` hochladen, dann `mv`.
-- Fachinformation verlinken: Die XLSX hat keine Swissmedic-Nummern, nur
-  ATC. Am 05.12.2026 der SAPP vorgeschlagen: (1) über ATC zur Präparateliste
-  (`https://amiko.oddb.org/?atc_query=<ATC>` oder ch.oddb.org), (2) Spalte
-  «Swissmedic-Nr.» in der XLSX → Direktlink
-  `https://amiko.oddb.org/de/fi/gtin/<GTIN>`; GTIN über
-  `https://amiko.oddb.org/regnr?lang=de&regnr=<Nr>` (packinfos). Antwort
-  steht aus, noch nichts eingebaut.
-- Offene Fragen an die SAPP (Mail 05.12.2026): Auftrag, frei sichtbare
-  Empfehlungsspalte («Empfehlung für SAPPdose» ist bei 183 von 255 Zeilen
-  «keine»), gelbe Einträge, TWINT-Konto, IBAN für die QR-Rechnung.
+  Datenbank als `.neu` hochladen, dann `mv` (vorherige bleibt als `.alt`).
+- Öffentlich seit 06.12.2026: `[sappdose]` auf «Arzneimittelwirkstoffe»
+  (ID 173, `/wirkstoffdosierungen/`, Elementor: HTML-Widget 2325968 statt
+  Ivory-Search; alter `_elementor_data` in `.sappdose/seite173_elementor_vorher.json`).
+  Plugin 0.3.1, Datenbank aus der XLSX vom 05.12.2026 (266 Einträge).
+- Fachinformation: eingebaut ist Variante 1, Link je ATC-Code auf
+  `https://amiko.oddb.org/?atc_query=<ATC>`. Später, sobald die SAPP die
+  Spalte «Swissmedic-Nr.» ergänzt: Direktlink
+  `https://amiko.oddb.org/de/fi/gtin/<GTIN>` (GTIN über
+  `https://amiko.oddb.org/regnr?lang=de&regnr=<Nr>`). Bedingung der SAPP:
+  AmiKo darf nur auf SAPPdose weiterleiten, Empfehlung und Dosierung nicht
+  selbst anzeigen.
+- Auftrag erteilt am 06.12.2026 (URS 02.11.2026, Vorschlag 30.11.2026).
+  Antworten der SAPP: freie Spalte «Empfehlung für SAPPdose»; keine gelben
+  Einträge mehr; nicht MWST-pflichtig; TWINT nicht gewünscht. IBAN und
+  Adresse hat die SAPP per Mail geschickt (nicht ins Repository, gehören
+  nur in `.sappdose/kasse.json`).
+- Preise: Zugang zu allen Monographien, 1 Person CHF 50 pro Jahr,
+  Institution (mehrere Lizenzen) CHF 400. Die Kasse verkauft heute einzelne
+  PDFs und muss dafür auf Zugänge umgebaut werden (offen: Anmeldung,
+  Anzahl Personen je Institution).
 - 30.11.2026: Vorschlag (PDF) an die SAPP gesendet, danach der öffentliche
   SSH-Schlüssel (`~/.ssh/id_ed25519.pub`, SHA256:EC62LTwtpY7ay8Ovacsbx56MEDYGKTv4qdaHqG7Crhs).
   Am 05.12.2026 hat die SAPP ihn an die Seite gehängt; der Zugang funktioniert.
@@ -56,8 +66,10 @@ Monographien (Paywall) später über rustpay (github.com/zdavatz/rustpay).
   übrigen sind im Mitgliederbereich von sappinfo.ch (eigene WordPress-Seite,
   anderer Hoster, kein Zugriff). Die SAPP soll sagen, wo sie liegen; nicht per
   Mail anfordern. Mediathek-Kopie erst löschen, wenn die SAPP zustimmt.
-- Für das Aufschalten der Kasse fehlen von der SAPP (Mail 06.12.2026): Ort der
-  PDFs, Preise, IBAN mit Name/Adresse, Mailadresse für Kopien, Absender.
+- Kasse: Kauf-Knopf und Formular nur auf der Seite `sappdose_seite`
+  (heute 1048, Testseite). Die Testbestellung der SAPP wurde freigegeben,
+  aber deren Mails kamen bei der SAPP nicht an (auch WordPress-
+  Passwort-Mails nicht): Zustellung klären.
 - Bezahlung mit QR-Rechnung im Namen der SAPP (Ablauf wie rustpay). Zahlungen gibt
   immer die SAPP frei. TWINT nur, wenn die SAPP sich selbst bei TWINT als
   Geschäftskunde anmeldet.

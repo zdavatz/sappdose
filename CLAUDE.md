@@ -61,13 +61,19 @@ Monographien (Paywall) später über rustpay (github.com/zdavatz/rustpay).
   keine Kopie an die SAPP. Ganzer Ablauf live getestet (Bestellung 1,
   Mails an zdavatz@ywesee.com kamen an, Download = Original-PDF). Der
   Admin-Knopf ist nur per wp-cli (`Sappdose_Kasse::freigeben`) geprüft.
-- Monographien: Auf sappdose.ch liegt nur `Acetylsalicylsaeure.pdf`, nur noch
-  geschützt in `/srv/htdocs/.sappdose/pdf/`. Der öffentliche Mediathek-Anhang
-  (ID 1047, `/acetylsalicylsaeure/`) wurde am 07.12.2026 mit Zustimmung der
-  SAPP gelöscht. Die übrigen PDFs: Die SAPP soll sagen, wo sie liegen; nicht
-  per Mail anfordern. Die Monographie-Links aus der XLSX blendet das Plugin
-  aus, bis die Monographien hinter der Kasse liegen (Option
+- Monographien (07.12.2026): Die 43 Monographien der SAPP (jeweils neueste
+  Fassung «<Name>-SAPP-finalN-<Datum>.pdf» von sappinfo.ch) liegen geschützt
+  in `/srv/htdocs/.sappdose/pdf/`. Zuordnung über «Monographielink» der XLSX
+  (39), Baldrian und Metformin über den Namen; Hämorrhoiden/Obstipation und
+  Schwangerschaftsübelkeit sind Themen-Monographien ohne Wirkstoff. Ohne PDF
+  auf sappinfo.ch: Clarithromycin, Fentanyl, Ibuprofen, Metoprolol, Morphin,
+  Omeprazol. Der öffentliche Mediathek-Anhang (ID 1047) ist gelöscht. Die
+  Monographie-Links der XLSX blendet das Plugin aus (Option
   `sappdose_monographie_links` = '1' schaltet sie ein).
+- Test-Kasse: ein Produkt `monographien` «Zugang zu allen SAPP-Monographien»
+  (43 PDFs, 42 Wirkstoffe, Testpreis CHF 1.00, 365 Tage); das alte Produkt
+  `acetylsalicylsaeure` bleibt ohne Wirkstoffe für die Bestellungen 1 und 2.
+  Vorherige Konfiguration in `kasse.json.alt`.
 - Kasse: Kauf-Knopf und Formular nur auf der Seite `sappdose_seite`
   (heute 1048, Testseite). Die Testbestellung der SAPP wurde freigegeben,
   aber deren Mails kamen bei der SAPP nicht an (auch WordPress-

@@ -8,7 +8,7 @@ importiert. Lizenz GPL-3.0-or-later. Kunde: SAPP; die Webseite ist WordPress
 auf WordPress.com (mit Hosting-Funktionen: Plugins, SFTP). Bezahlung der
 Monographien (Paywall) später über rustpay (github.com/zdavatz/rustpay).
 
-## Betrieb (Stand 05.12.2026)
+## Betrieb (Stand 06.12.2026)
 
 - Datenfluss: SAPP schickt XLSX an ywesee → aus jeder neuen XLSX eine neue
   `sappdose.sqlite` → ywesee lädt sie per SSH/SFTP auf sappdose.ch. Kein
@@ -43,9 +43,21 @@ Monographien (Paywall) später über rustpay (github.com/zdavatz/rustpay).
   SSH-Schlüssel (`~/.ssh/id_ed25519.pub`, SHA256:EC62LTwtpY7ay8Ovacsbx56MEDYGKTv4qdaHqG7Crhs).
   Am 05.12.2026 hat die SAPP ihn an die Seite gehängt; der Zugang funktioniert.
 - Kasse (06.12.2026): rustpay läuft nicht auf WordPress.com (kein eigener
-  Server), darum derselbe Ablauf in PHP im Plugin. Erst lokal gebaut und
-  getestet, noch nicht auf sappdose.ch; live erst mit echter IBAN der SAPP und
-  Zustimmung.
+  Server), darum derselbe Ablauf in PHP im Plugin. Seit 06.12.2026 auf
+  sappdose.ch aktiv, nur auf der Testseite (einzige Seite mit `[sappdose]`;
+  Option `sappdose_seite` = 1048), mit TEST-Konfiguration
+  `/srv/htdocs/.sappdose/kasse.json`: Beispiel-IBAN «TEST Muster AG», ein
+  Produkt Acetylsalicylsäure zu CHF 1.00, Absender `wordpress@sappdose.ch`,
+  keine Kopie an die SAPP. Ganzer Ablauf live getestet (Bestellung 1,
+  Mails an zdavatz@ywesee.com kamen an, Download = Original-PDF). Der
+  Admin-Knopf ist nur per wp-cli (`Sappdose_Kasse::freigeben`) geprüft.
+- Monographien: Auf sappdose.ch liegt nur `Acetylsalicylsaeure.pdf`, öffentlich
+  in der Mediathek (ID 1047); Kopie in `/srv/htdocs/.sappdose/pdf/`. Die
+  übrigen sind im Mitgliederbereich von sappinfo.ch (eigene WordPress-Seite,
+  anderer Hoster, kein Zugriff). Die SAPP soll sagen, wo sie liegen; nicht per
+  Mail anfordern. Mediathek-Kopie erst löschen, wenn die SAPP zustimmt.
+- Für das Aufschalten der Kasse fehlen von der SAPP (Mail 06.12.2026): Ort der
+  PDFs, Preise, IBAN mit Name/Adresse, Mailadresse für Kopien, Absender.
 - Bezahlung mit QR-Rechnung im Namen der SAPP (Ablauf wie rustpay). Zahlungen gibt
   immer die SAPP frei. TWINT nur, wenn die SAPP sich selbst bei TWINT als
   Geschäftskunde anmeldet.

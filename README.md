@@ -53,6 +53,9 @@ Die Datenbank entsteht bei ywesee, nicht auf der Webseite:
 
 Im Ordner `wordpress/sappdose/`, Beschreibung in [wordpress/README.md](wordpress/README.md).
 Shortcode `[sappdose]`: Suche mit Vorschlägen und Wirkstoffseite mit Dosierungstabelle.
+Dazu die Kasse für die Monographien (Schweizer QR-Rechnung, Ablauf wie
+[rustpay](https://github.com/zdavatz/rustpay), in PHP), Tests mit
+`php wordpress/tests/kasse-test.php`.
 
 ## md2pdf
 

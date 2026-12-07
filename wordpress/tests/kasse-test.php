@@ -91,6 +91,7 @@ pruefe( 'SPC' === $z[0] && '0200' === $z[1] && 'S' === $z[4] && 'Zürich' === $z
 $ordner = sys_get_temp_dir() . '/sappdose-kasse-' . bin2hex( random_bytes( 4 ) );
 mkdir( $ordner );
 file_put_contents( "$ordner/paracetamol.pdf", '%PDF-1.4 Testinhalt' );
+file_put_contents( "$ordner/daten.sqlite", 'SQLite format 3' );
 $konfig = array(
 	'absender'   => 'SAPP <info@sappinfo.ch>',
 	'kopie'      => 'info@sappinfo.ch',
@@ -104,11 +105,25 @@ $konfig = array(
 			'wirkstoffe'   => array( 'Paracetamol' ),
 			'dateien'      => array( array( 'name' => 'SAPP_Paracetamol.pdf', 'pfad' => "$ordner/paracetamol.pdf" ) ),
 		),
+		array(
+			'id'           => 'monographien',
+			'titel'        => 'Zugang zu allen SAPP-Monographien',
+			'preis'        => '50.00',
+			'zeitraum'     => 'pro Jahr',
+			'gueltig_tage' => 365,
+			'dateien'      => array( array( 'name' => 'SAPP_Paracetamol.pdf', 'pfad' => "$ordner/paracetamol.pdf" ) ),
+			'positionen'   => array(
+				array( 'id' => 'person', 'titel' => '1 Person', 'preis' => '50.00', 'monographien' => true ),
+				array( 'id' => 'institution', 'titel' => 'Institution (Webzugang)', 'preis' => '400.00', 'monographien' => true ),
+				array( 'id' => 'sqlite', 'titel' => 'Daten als SQLite-Datenbank', 'preis' => '1000.00', 'dateien' => array( array( 'name' => 'sappdose.sqlite', 'pfad' => "$ordner/daten.sqlite" ) ) ),
+			),
+		),
 	),
 );
 wirft( fn() => Sappdose_Kasse::pruefen( array_merge( $konfig, array( 'glaeubiger' => array_merge( $g, array( 'iban' => 'CH4431999123000889012' ) ) ) ), $ordner ), 'Konfiguration mit QR-IBAN', 'QR-IBAN' );
 wirft( fn() => Sappdose_Kasse::pruefen( array_merge( $konfig, array( 'produkte' => array( array_merge( $konfig['produkte'][0], array( 'preis' => '30' ) ) ) ) ), $ordner ), 'Preis ohne Rappen', 'preis' );
 wirft( fn() => Sappdose_Kasse::pruefen( array_merge( $konfig, array( 'absender' => 'niemand' ) ), $ordner ), 'Absender ohne Adresse', 'absender' );
+wirft( fn() => Sappdose_Kasse::pruefen( array_merge( $konfig, array( 'produkte' => array( array_merge( $konfig['produkte'][1], array( 'positionen' => array( array( 'id' => 'x', 'titel' => 'X', 'preis' => '1.00' ) ) ) ) ) ) ), $ordner ), 'Position ohne Dateien', 'weder' );
 $rel = Sappdose_Kasse::pruefen( array_merge( $konfig, array( 'produkte' => array( array_merge( $konfig['produkte'][0], array( 'dateien' => array( array( 'name' => 'x.pdf', 'pfad' => 'pdf/x.pdf' ) ) ) ) ) ) ), '/srv/htdocs/.sappdose' );
 pruefe( '/srv/htdocs/.sappdose/pdf/x.pdf' === $rel['produkte']['paracetamol']['dateien'][0]['pfad'], 'relativer Dateipfad ab dem Ordner der Konfiguration' );
 
@@ -120,6 +135,20 @@ Sappdose_Kasse::$senden = static function ( $an, $betreff, $text, $anhang ) use 
 	return true;
 };
 pruefe( 1 === count( Sappdose_Kasse::produkte_fuer( 'paracetamol' ) ) && ! Sappdose_Kasse::produkte_fuer( 'Ibuprofen' ), 'Produkt zum Wirkstoff (Gross/klein egal)' );
+
+// ----------------------------------------------------- Positionen (frei kombinierbar)
+pruefe( null === Sappdose_Kasse::produkt( 'monographien' ), 'Produkt mit Positionen: ohne Position keine Bestellung' );
+$x = Sappdose_Kasse::produkt( 'monographien+person' );
+pruefe( '50.00' === $x['preis'] && 1 === count( $x['dateien'] ) && 'Zugang zu allen SAPP-Monographien: 1 Person' === $x['titel'], 'Position 1 Person' );
+$x = Sappdose_Kasse::produkt( 'monographien+sqlite+person+institution' );
+pruefe( 'monographien+institution+person+sqlite' === $x['id'] && '1450.00' === $x['preis'] && 2 === count( $x['dateien'] ), 'alle drei zusammen: Summe, Code sortiert, Dateien ohne Doppel' );
+$x = Sappdose_Kasse::produkt( 'monographien+sqlite' );
+pruefe( '1000.00' === $x['preis'] && 'sappdose.sqlite' === $x['dateien'][0]['name'] && 1 === count( $x['dateien'] ), 'nur SQLite: nur die Datenbank' );
+pruefe( null === Sappdose_Kasse::produkt( 'monographien+gibtsnicht' ) && null === Sappdose_Kasse::produkt( 'paracetamol+person' ) && null === Sappdose_Kasse::produkt( 'Monographien+person' ), 'unbekannte Positionen und Codes' );
+$_GET = array( 'kaufen' => 'monographien' );
+$h    = Sappdose_Kasse::seite( 'https://test.ch/suche/' );
+pruefe( 3 === substr_count( $h, 'name="position[]"' ) && 1 === substr_count( $h, ' checked' ) && str_contains( $h, 'CHF 1000.– pro Jahr' ), 'Kaufseite mit drei Kästchen, erstes angekreuzt' );
+$_GET = array();
 
 // ----------------------------------------------------- Ganzer Ablauf (rustpay ganzer_ablauf)
 $r = Sappdose_Kasse::bestellen( 'paracetamol', 'Anna Müller', 'anna@example.org' );
@@ -188,6 +217,9 @@ $GLOBALS['seite_id'] = 1048;
 pruefe( '' !== Sappdose_Kasse::knopf( 'Paracetamol', 'x' ), 'Kasse an, Kassenseite: Kauf-Knopf' );
 unset( $GLOBALS['optionen']['sappdose_seite'] );
 $GLOBALS['seite_id'] = 0;
+
+$rp = Sappdose_Kasse::bestellen( 'monographien+person+sqlite', 'Institut X', 'x@example.org' );
+pruefe( '1050.00' === $rp['bestellung']['betrag'] && 'monographien+person+sqlite' === $rp['bestellung']['produkt'], 'Bestellung mit zwei Positionen: Betrag und Code' );
 
 array_map( 'unlink', glob( "$ordner/*" ) );
 rmdir( $ordner );

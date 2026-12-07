@@ -64,6 +64,11 @@
 .sappdose-dateiliste { columns: 3 14rem; column-gap: 2rem; padding-left: 1.2rem; margin: 0 0 1.5rem; }
 .sappdose-dateiliste li { break-inside: avoid; }
 .sappdose-stand-klein { opacity: .6; font-size: .85em; white-space: nowrap; }
+.sappdose-optionen { border: 1px solid var(--sappdose-linie); border-radius: 4px; padding: .5rem 1rem .75rem; margin: 0 0 1rem; max-width: 56rem; }
+.sappdose-optionen legend { font-weight: 600; padding: 0 .3rem; }
+.sappdose-optionen label { display: block; padding: .3rem 0; cursor: pointer; }
+.sappdose-optionen input { margin-right: .4rem; }
+.sappdose-neben-inline { opacity: .7; white-space: nowrap; margin-left: .3rem; }
 .sappdose-falle { position: absolute; left: -9999px; }
 
 /* Handy: jede Zeile als Karte, Spaltentitel aus data-label. */

@@ -137,30 +137,101 @@ final class Sappdose_Kasse {
 			$p['gueltig_tage'] = max( 1, (int) ( $p['gueltig_tage'] ?? 30 ) );
 			$p['beschreibung'] = (string) ( $p['beschreibung'] ?? '' );
 			$p['wirkstoffe']   = array_values( array_map( 'strval', (array) ( $p['wirkstoffe'] ?? array() ) ) );
-			$dateien           = array();
-			foreach ( (array) ( $p['dateien'] ?? array() ) as $d ) {
-				$pfad = (string) ( $d['pfad'] ?? '' );
-				if ( '' === $pfad || '' === trim( (string) ( $d['name'] ?? '' ) ) ) {
-					throw new InvalidArgumentException( "Produkt $id: Datei braucht name und pfad" );
+			$dateien_von       = static function ( $liste, string $wo ) use ( $ordner ): array {
+				$dateien = array();
+				foreach ( (array) $liste as $d ) {
+					$pfad = (string) ( $d['pfad'] ?? '' );
+					if ( '' === $pfad || '' === trim( (string) ( $d['name'] ?? '' ) ) ) {
+						throw new InvalidArgumentException( "$wo: Datei braucht name und pfad" );
+					}
+					$dateien[] = array(
+						'name'  => (string) $d['name'],
+						'titel' => trim( (string) ( $d['titel'] ?? '' ) ),
+						'stand' => trim( (string) ( $d['stand'] ?? '' ) ),
+						'pfad'  => str_starts_with( $pfad, '/' ) ? $pfad : rtrim( $ordner, '/' ) . '/' . $pfad,
+					);
 				}
-				$dateien[] = array(
-					'name'  => (string) $d['name'],
-					'titel' => trim( (string) ( $d['titel'] ?? '' ) ),
-					'stand' => trim( (string) ( $d['stand'] ?? '' ) ),
-					'pfad' => str_starts_with( $pfad, '/' ) ? $pfad : rtrim( $ordner, '/' ) . '/' . $pfad,
-				);
+				if ( ! $dateien ) {
+					throw new InvalidArgumentException( "$wo: keine Dateien" );
+				}
+				return $dateien;
+			};
+			$p['dateien'] = $dateien_von( $p['dateien'] ?? array(), "Produkt $id" );
+			// Positionen (Kästchen beim Kauf, frei kombinierbar), z.B. «1 Person»,
+			// «Institution», «SQLite-Datenbank». «monographien»: true heisst, die
+			// Dateien des Produkts gehören dazu; eigene Dateien unter «dateien».
+			$liste = array();
+			foreach ( (array) ( $p['positionen'] ?? array() ) as $o ) {
+				$oid = (string) ( $o['id'] ?? '' );
+				if ( ! preg_match( '/^[a-z0-9][a-z0-9-]{0,19}$/', $oid ) || isset( $liste[ $oid ] ) ) {
+					throw new InvalidArgumentException( "Produkt $id: Position braucht eindeutige id (Kleinbuchstaben, Ziffern, Bindestrich)" );
+				}
+				if ( '' === trim( (string) ( $o['titel'] ?? '' ) ) || ! preg_match( '/^\d{1,7}\.\d{2}$/', (string) ( $o['preis'] ?? '' ) ) ) {
+					throw new InvalidArgumentException( "Produkt $id, $oid: titel und preis wie «50.00»" );
+				}
+				$o['monographien'] = ! empty( $o['monographien'] );
+				$o['dateien']      = empty( $o['dateien'] ) ? array() : $dateien_von( $o['dateien'], "Produkt $id, $oid" );
+				if ( ! $o['monographien'] && ! $o['dateien'] ) {
+					throw new InvalidArgumentException( "Produkt $id, $oid: weder monographien noch dateien" );
+				}
+				$liste[ $oid ] = $o;
 			}
-			if ( ! $dateien ) {
-				throw new InvalidArgumentException( "Produkt $id: keine Dateien" );
-			}
-			$p['dateien']    = $dateien;
+			$p['positionen'] = $liste;
 			$produkte[ $id ] = $p;
 		}
 		$k['produkte'] = $produkte;
 		return $k;
 	}
 
-	public static function produkt( string $id ): ?array {
+	/**
+	 * Produkt zu einem Bestell-Code: «monographien+person», «monographien+person+sqlite»,
+	 * «monographien+institution+person+sqlite». Hat das Produkt Positionen, muss
+	 * mindestens eine gewählt sein; Titel, Preis und Dateien werden daraus
+	 * zusammengesetzt, «id» ist danach der vollständige Code (Positionen sortiert).
+	 */
+	public static function produkt( string $code ): ?array {
+		if ( ! preg_match( '/^([a-z0-9][a-z0-9-]*)((?:\+[a-z0-9-]+)*)$/', $code, $m ) ) {
+			return null;
+		}
+		$p = self::konfig()['produkte'][ $m[1] ] ?? null;
+		if ( ! $p ) {
+			return null;
+		}
+		$gewaehlt = array_values( array_unique( array_filter( explode( '+', $m[2] ?? '' ) ) ) );
+		if ( empty( $p['positionen'] ) ) {
+			return $gewaehlt ? null : $p;
+		}
+		if ( ! $gewaehlt ) {
+			return null;
+		}
+		sort( $gewaehlt );
+		$rappen  = 0;
+		$titel   = array();
+		$dateien = array();
+		foreach ( array_keys( $p['positionen'] ) as $oid ) { // Reihenfolge wie in der Konfiguration
+			if ( ! in_array( $oid, $gewaehlt, true ) ) {
+				continue;
+			}
+			$o       = $p['positionen'][ $oid ];
+			$rappen += (int) round( (float) $o['preis'] * 100 );
+			$titel[] = $o['titel'];
+			foreach ( array_merge( $o['monographien'] ? $p['dateien'] : array(), $o['dateien'] ) as $d ) {
+				$dateien[ $d['pfad'] ] = $d;
+			}
+		}
+		if ( count( $titel ) !== count( $gewaehlt ) ) {
+			return null; // unbekannte Position
+		}
+		$p['basis']   = $m[1];
+		$p['id']      = $m[1] . '+' . implode( '+', $gewaehlt );
+		$p['titel']   = $p['titel'] . ': ' . implode( ', ', $titel );
+		$p['preis']   = sprintf( '%d.%02d', intdiv( $rappen, 100 ), $rappen % 100 );
+		$p['dateien'] = array_values( $dateien );
+		return $p;
+	}
+
+	/** Grundprodukt so, wie es in der Konfiguration steht (für die Kaufseite). */
+	public static function grundprodukt( string $id ): ?array {
 		return self::konfig()['produkte'][ $id ] ?? null;
 	}
 
@@ -458,7 +529,7 @@ final class Sappdose_Kasse {
 		}
 		self::bestand()->download_zaehlen( $b['id'] );
 		$endung = strtolower( pathinfo( $d['pfad'], PATHINFO_EXTENSION ) ?: 'pdf' );
-		$typ    = array( 'jpg' => 'image/jpeg', 'jpeg' => 'image/jpeg', 'png' => 'image/png', 'mp3' => 'audio/mpeg' )[ $endung ] ?? 'application/pdf';
+		$typ    = array( 'sqlite' => 'application/vnd.sqlite3', 'jpg' => 'image/jpeg', 'jpeg' => 'image/jpeg', 'png' => 'image/png', 'mp3' => 'audio/mpeg' )[ $endung ] ?? 'application/pdf';
 		$name   = str_contains( $d['name'], '.' ) ? $d['name'] : $d['name'] . '.' . $endung;
 		self::roh( $typ, $name, 'attachment', (int) filesize( $d['pfad'] ) );
 		readfile( $d['pfad'] ); // phpcs:ignore WordPress.WP.AlternativeFunctions
@@ -503,7 +574,13 @@ final class Sappdose_Kasse {
 		}
 		$f = static fn( $k ) => sanitize_text_field( wp_unslash( (string) ( $_POST[ $k ] ?? '' ) ) ); // phpcs:ignore WordPress.Security.NonceVerification
 		try {
-			$r = self::bestellen( $f( 'sappdose_kaufen' ), $f( 'name' ), $f( 'email' ), $f( 'webseite' ) );
+			$code = sanitize_key( $f( 'sappdose_kaufen' ) );
+			$pos  = array_filter( array_map( 'sanitize_key', array_map( 'strval', (array) wp_unslash( $_POST['position'] ?? array() ) ) ) ); // phpcs:ignore WordPress.Security.NonceVerification
+			if ( ! empty( self::grundprodukt( $code )['positionen'] ) && ! $pos ) {
+				throw new InvalidArgumentException( 'Bitte mindestens eine Option ankreuzen.' );
+			}
+			$code .= $pos ? '+' . implode( '+', $pos ) : '';
+			$r     = self::bestellen( $code, $f( 'name' ), $f( 'email' ), $f( 'webseite' ) );
 		} catch ( InvalidArgumentException $e ) {
 			self::$formular_fehler = $e->getMessage();
 			status_header( 400 );
@@ -547,10 +624,22 @@ final class Sappdose_Kasse {
 	}
 
 	private static function kauf_seite( string $id, string $basis ): string {
-		$p = self::hier_aktiv() ? self::produkt( $id ) : null;
+		$p = self::hier_aktiv() ? self::grundprodukt( $id ) : null;
 		if ( ! $p ) {
 			status_header( 404 );
 			return '<p class="sappdose-leer">Dieses Angebot gibt es nicht.</p>';
+		}
+		// Ohne Formular-Rückgabe ist die erste Position angekreuzt.
+		// phpcs:ignore WordPress.Security.NonceVerification
+		$angekreuzt = isset( $_POST['sappdose_kaufen'] ) ? array_map( 'sanitize_key', array_map( 'strval', (array) wp_unslash( $_POST['position'] ?? array() ) ) ) : array( (string) array_key_first( $p['positionen'] ?? array() ) );
+		$optionen   = '';
+		if ( ! empty( $p['positionen'] ) ) {
+			$optionen .= '<fieldset class="sappdose-optionen"><legend>Bitte wählen (auch mehrere)</legend>';
+			foreach ( $p['positionen'] as $o ) {
+				$optionen .= '<label><input type="checkbox" name="position[]" value="' . esc_attr( $o['id'] ) . '"' . ( in_array( $o['id'], $angekreuzt, true ) ? ' checked' : '' ) . '> '
+					. esc_html( $o['titel'] ) . ' <span class="sappdose-neben-inline">' . esc_html( self::preis( array_merge( $p, $o ) ) ) . '</span></label>';
+			}
+			$optionen .= '</fieldset>';
 		}
 		$dateien = implode( '', array_map( static fn( $d ) => '<li>' . self::datei_text( $d ) . '</li>', $p['dateien'] ) );
 		$fehler  = self::$formular_fehler ? '<p class="sappdose-fehler" role="alert">' . esc_html( self::$formular_fehler ) . '</p>' : '';
@@ -558,12 +647,13 @@ final class Sappdose_Kasse {
 		$wert = static fn( $k ) => isset( $_POST[ $k ] ) ? esc_attr( sanitize_text_field( wp_unslash( (string) $_POST[ $k ] ) ) ) : '';
 		return '<article class="sappdose-kauf"><h2>' . esc_html( $p['titel'] ) . '</h2>'
 			. self::absaetze( $p['beschreibung'] )
-			. '<p><strong>Preis: ' . esc_html( self::preis( $p ) ) . '</strong></p>'
+			. ( empty( $p['positionen'] ) ? '<p><strong>Preis: ' . esc_html( self::preis( $p ) ) . '</strong></p>' : '' )
 			. '<p>Enthalten (' . count( $p['dateien'] ) . '):</p><ul class="sappdose-dateiliste">' . $dateien . '</ul>'
 			. '<p class="sappdose-hinweis-box">Sie erhalten die Rechnung mit Schweizer QR-Code per Mail. Sobald die Zahlung eingegangen ist, schicken wir Ihnen einen Link zum Herunterladen (' . (int) $p['gueltig_tage'] . ' Tage gültig).</p>'
 			. $fehler
 			. '<form class="sappdose-bestellen" method="post" action="' . esc_url( add_query_arg( 'kaufen', $p['id'], $basis ) ) . '">'
 			. '<input type="hidden" name="sappdose_kaufen" value="' . esc_attr( $p['id'] ) . '">'
+			. $optionen
 			. '<div class="sappdose-zeile">'
 			. '<p><label>Name<br><input type="text" name="name" required maxlength="100" autocomplete="name" value="' . $wert( 'name' ) . '"></label></p>'
 			. '<p><label>E-Mail<br><input type="email" name="email" required maxlength="254" autocomplete="email" value="' . $wert( 'email' ) . '"></label></p>'

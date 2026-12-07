@@ -33,7 +33,7 @@ im Plugin.
 - Öffentlich seit 06.12.2026: `[sappdose]` auf «Arzneimittelwirkstoffe»
   (ID 173, `/wirkstoffdosierungen/`, Elementor: HTML-Widget 2325968 statt
   Ivory-Search; alter `_elementor_data` in `.sappdose/seite173_elementor_vorher.json`).
-  Plugin 0.3.4, Datenbank aus der XLSX vom 05.12.2026 (266 Einträge).
+  Plugin 0.3.5, Datenbank aus der XLSX vom 05.12.2026 (266 Einträge).
 - Fachinformation: eingebaut ist Variante 1, Link je ATC-Code auf
   `https://amiko.oddb.org/?atc_query=<ATC>`. Später, sobald die SAPP die
   Spalte «Swissmedic-Nr.» ergänzt: Direktlink
@@ -75,7 +75,10 @@ im Plugin.
   Monographie-Links der XLSX blendet das Plugin aus (Option
   `sappdose_monographie_links` = '1' schaltet sie ein).
 - Test-Kasse: ein Produkt `monographien` «Zugang zu allen SAPP-Monographien»
-  (43 PDFs, 42 Wirkstoffe, CHF 50.– für ein Jahr, aber Testkonto, 365 Tage);
+  (43 PDFs, 42 Wirkstoffe, Testkonto, 365 Tage) mit drei kombinierbaren
+  Positionen: 1 Person CHF 50.–, Institution (Webzugang) CHF 400.–,
+  SQLite-Datenbank CHF 1000.– (je pro Jahr). «Institution» liefert vorerst
+  denselben Download-Link wie «1 Person»; Webzugang mit Anmeldung fehlt noch;
   das alte Produkt
   `acetylsalicylsaeure` bleibt ohne Wirkstoffe für die Bestellungen 1 und 2.
   Vorherige Konfiguration in `kasse.json.alt`.

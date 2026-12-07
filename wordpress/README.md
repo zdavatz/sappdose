@@ -101,6 +101,14 @@ wird ein Produkt «Zugang zu allen SAPP-Monographien» (alle PDFs, ein Jahr).
   Jahr», nur Anzeige: «CHF 50.– für ein Jahr»), `gueltig_tage`; je Datei
   `name` (Download), `pfad`, `titel` und `stand` (Anzeige, «Paracetamol
   29.12.2025»).
+- Positionen (`positionen`, Kästchen beim Kauf, frei kombinierbar, mindestens
+  eine): z.B. «1 Person» CHF 50.–, «Institution (Webzugang)» CHF 400.–,
+  «Daten als SQLite-Datenbank» CHF 1000.–, je für ein Jahr. `monographien`:
+  true heisst, die PDFs des Produkts gehören dazu; eigene Dateien unter
+  `dateien` (die SQLite-Position liefert die aktuelle `sappdose.sqlite`).
+  Die Bestellung speichert einen Code wie `monographien+person+sqlite`;
+  Titel, Betrag und Dateien setzt `Sappdose_Kasse::produkt()` daraus
+  zusammen.
 - Gegen Missbrauch: Feld-Falle für Roboter, höchstens 5 Bestellungen je
   Mailadresse und Stunde. Freigabe nur für Admins, mit Nonce.
 

@@ -21,9 +21,62 @@
       "zeitraum": "für ein Jahr",
       "waehrung": "CHF",
       "gueltig_tage": 30,
-      "wirkstoffe": ["Paracetamol"],
+      "wirkstoffe": [
+        "Paracetamol"
+      ],
       "dateien": [
-        { "name": "SAPP_Monographie_Paracetamol.pdf", "pfad": "pdf/paracetamol.pdf", "titel": "Paracetamol", "stand": "29.12.2025" }
+        {
+          "name": "SAPP_Monographie_Paracetamol.pdf",
+          "pfad": "pdf/paracetamol.pdf",
+          "titel": "Paracetamol",
+          "stand": "29.12.2025"
+        }
+      ]
+    },
+    {
+      "id": "monographien",
+      "titel": "Zugang zu allen SAPP-Monographien",
+      "beschreibung": "Alle Monographien der SAPP als PDF. Die Optionen lassen sich kombinieren.",
+      "preis": "50.00",
+      "zeitraum": "für ein Jahr",
+      "waehrung": "CHF",
+      "gueltig_tage": 365,
+      "wirkstoffe": [
+        "Paracetamol"
+      ],
+      "dateien": [
+        {
+          "name": "Paracetamol-SAPP-final5-29.12.2025.pdf",
+          "pfad": "pdf/Paracetamol-SAPP-final5-29.12.2025.pdf",
+          "titel": "Paracetamol",
+          "stand": "29.12.2025"
+        }
+      ],
+      "positionen": [
+        {
+          "id": "person",
+          "titel": "1 Person",
+          "preis": "50.00",
+          "monographien": true
+        },
+        {
+          "id": "institution",
+          "titel": "Institution (Webzugang)",
+          "preis": "400.00",
+          "monographien": true
+        },
+        {
+          "id": "sqlite",
+          "titel": "Daten als SQLite-Datenbank herunterladen",
+          "preis": "1000.00",
+          "dateien": [
+            {
+              "name": "sappdose.sqlite",
+              "pfad": "sappdose.sqlite",
+              "titel": "SAPPdose-Datenbank (SQLite)"
+            }
+          ]
+        }
       ]
     }
   ]

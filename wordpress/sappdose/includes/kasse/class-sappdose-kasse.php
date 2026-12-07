@@ -38,6 +38,7 @@ final class Sappdose_Kasse {
 		add_action( 'admin_menu', array( self::class, 'menu' ) );
 		add_action( 'admin_post_sappdose_freigeben', array( self::class, 'admin_freigeben' ) );
 		add_shortcode( 'sappdose_kasse', array( self::class, 'shortcode' ) );
+		add_filter( 'the_content', array( self::class, 'beitrag_kasten' ), 20 );
 	}
 
 	public static function aktiv(): bool {
@@ -165,6 +166,61 @@ final class Sappdose_Kasse {
 	public static function produkte_fuer( string $wirkstoff ): array {
 		$w = mb_strtolower( $wirkstoff );
 		return array_values( array_filter( self::konfig()['produkte'] ?? array(), static fn( $p ) => in_array( $w, array_map( 'mb_strtolower', $p['wirkstoffe'] ), true ) ) );
+	}
+
+	/**
+	 * Produkt zu einem Beitrags- oder Wirkstofftitel. Die Titel der Beiträge
+	 * weichen von den Wirkstoffen der XLSX ab («Valproinsäure» ↔ «Valproat»,
+	 * «Baldrian» ↔ «Baldrianpräparate»), darum Vergleich über die ersten
+	 * sechs Buchstaben.
+	 */
+	public static function produkt_fuer_titel( string $titel ): ?array {
+		$t = self::stamm( $titel );
+		if ( strlen( $t ) < 5 ) {
+			return null;
+		}
+		foreach ( self::konfig()['produkte'] ?? array() as $p ) {
+			// Auch die Dateinamen («Amitriptylin-SAPP-final4-….pdf»), falls die
+			// XLSX den Wirkstoff anders schreibt («Amitryptilin»).
+			$namen = array_merge( $p['wirkstoffe'], array_map( static fn( $d ) => strtok( (string) $d['name'], '-' ), $p['dateien'] ?? array() ) );
+			foreach ( $namen as $w ) {
+				$s = self::stamm( (string) $w );
+				if ( $s === $t || substr( $s, 0, 6 ) === substr( $t, 0, 6 ) ) {
+					return $p;
+				}
+			}
+		}
+		return null;
+	}
+
+	private static function stamm( string $s ): string {
+		$s = strtr( mb_strtolower( $s ), array( 'ä' => 'a', 'ö' => 'o', 'ü' => 'u', 'ß' => 'ss' ) );
+		return (string) preg_replace( '/[^a-z]/', '', $s );
+	}
+
+	public static function kauf_url( array $p ): string {
+		return add_query_arg( 'kaufen', $p['id'], self::seite_url() );
+	}
+
+	/** Kasten «SAPP-Monographie …» mit Link zur Kaufseite. */
+	public static function monographie_kasten( string $name, array $p ): string {
+		return '<section class="sappdose sappdose-kaufen sappdose-monographie-kasten"><h3>SAPP-Monographie ' . esc_html( $name ) . '</h3>'
+			. '<p>Die vollständige Monographie (PDF) gibt es mit dem «' . esc_html( $p['titel'] ) . '» (' . esc_html( self::preis( $p ) ) . ').</p>'
+			. '<p><a class="sappdose-knopf" href="' . esc_url( self::kauf_url( $p ) ) . '">Monographie lesen</a></p></section>';
+	}
+
+	/** Unter Beiträgen zu Wirkstoffen mit Monographie (z.B. /2024/11/03/aciclovir/). */
+	public static function beitrag_kasten( $html ) {
+		if ( ! is_string( $html ) || ! self::aktiv() || ! is_singular( 'post' ) || ! in_the_loop() || ! is_main_query() ) {
+			return $html;
+		}
+		$titel = html_entity_decode( wp_strip_all_tags( get_the_title() ), ENT_QUOTES, 'UTF-8' );
+		$p     = self::produkt_fuer_titel( $titel );
+		if ( ! $p || str_contains( $html, 'sappdose-monographie-kasten' ) ) {
+			return $html;
+		}
+		wp_enqueue_style( 'sappdose' );
+		return $html . self::monographie_kasten( $titel, $p );
 	}
 
 	public static function bestand(): Sappdose_Bestand {
@@ -419,8 +475,14 @@ final class Sappdose_Kasse {
 		return $aus;
 	}
 
+	/** «CHF 50.– für ein Jahr»: ganze Franken mit «.–», dazu «zeitraum» aus der Konfiguration. */
 	public static function preis( array $p ): string {
-		return $p['waehrung'] . ' ' . $p['preis'];
+		$betrag = (string) $p['preis'];
+		if ( preg_match( '/^(\d+)(?:\.00?)?$/', $betrag, $m ) ) {
+			$betrag = $m[1] . '.–';
+		}
+		$z = trim( (string) ( $p['zeitraum'] ?? '' ) );
+		return $p['waehrung'] . ' ' . $betrag . ( '' !== $z ? ' ' . $z : '' );
 	}
 
 	/** Bestellformular abschicken (vor der Ausgabe, damit nach Erfolg umgeleitet werden kann). */

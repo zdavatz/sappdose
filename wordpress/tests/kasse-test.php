@@ -161,7 +161,7 @@ wirft( fn() => Sappdose_Kasse::bestellen( 'paracetamol', 'Anna', 'anna@example.o
 // ----------------------------------------------------- Seiten
 $_GET = array( 'kaufen' => 'paracetamol' );
 $h    = Sappdose_Kasse::seite( 'https://test.ch/suche/' );
-pruefe( str_contains( $h, 'CHF 30.00' ) && str_contains( $h, 'name="sappdose_kaufen" value="paracetamol"' ) && str_contains( $h, 'name="webseite"' ), 'Kaufseite mit Formular und Falle' );
+pruefe( str_contains( $h, 'CHF 30.–' ) && str_contains( $h, 'name="sappdose_kaufen" value="paracetamol"' ) && str_contains( $h, 'name="webseite"' ), 'Kaufseite mit Formular und Falle' );
 $_GET = array( 'kaufen' => 'gibtsnicht' );
 $GLOBALS['status'] = 200;
 Sappdose_Kasse::seite( 'https://test.ch/suche/' );
@@ -176,6 +176,11 @@ pruefe( '' === Sappdose_Kasse::knopf( 'Paracetamol', 'x' ), 'Kasse aus: kein Kau
 pruefe( str_contains( Sappdose_Kasse::seite( 'x' ), 'sappdose/v1/datei/' ), 'Kasse aus: verkaufte Download-Links gelten weiter' );
 $GLOBALS['optionen']['sappdose_kasse_aktiv'] = '1';
 pruefe( str_contains( Sappdose_Kasse::knopf( 'Paracetamol', 'https://test.ch/suche/?wirkstoff=paracetamol' ), 'kaufen=paracetamol' ), 'Kasse an: Kauf-Knopf' );
+pruefe( 'CHF 50.– für ein Jahr' === Sappdose_Kasse::preis( array( 'waehrung' => 'CHF', 'preis' => '50.00', 'zeitraum' => 'für ein Jahr' ) ), 'Preis ganze Franken mit Zeitraum' );
+pruefe( 'CHF 12.50' === Sappdose_Kasse::preis( array( 'waehrung' => 'CHF', 'preis' => '12.50' ) ), 'Preis mit Rappen' );
+pruefe( 'paracetamol' === ( Sappdose_Kasse::produkt_fuer_titel( 'Paracetamol' )['id'] ?? null ), 'Beitragstitel → Produkt' );
+pruefe( null === Sappdose_Kasse::produkt_fuer_titel( 'Omeprazol' ), 'Beitragstitel ohne Monographie → kein Produkt' );
+pruefe( null === Sappdose_Kasse::produkt_fuer_titel( 'Para' ), 'zu kurzer Titel → kein Produkt' );
 $GLOBALS['optionen']['sappdose_seite'] = 1048;
 $GLOBALS['seite_id'] = 173;
 pruefe( '' === Sappdose_Kasse::knopf( 'Paracetamol', 'x' ), 'Kasse an, aber andere Seite: kein Kauf-Knopf' );

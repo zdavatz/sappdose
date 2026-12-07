@@ -32,7 +32,7 @@ Monographien (Paywall) später über rustpay (github.com/zdavatz/rustpay).
 - Öffentlich seit 06.12.2026: `[sappdose]` auf «Arzneimittelwirkstoffe»
   (ID 173, `/wirkstoffdosierungen/`, Elementor: HTML-Widget 2325968 statt
   Ivory-Search; alter `_elementor_data` in `.sappdose/seite173_elementor_vorher.json`).
-  Plugin 0.3.1, Datenbank aus der XLSX vom 05.12.2026 (266 Einträge).
+  Plugin 0.3.3, Datenbank aus der XLSX vom 05.12.2026 (266 Einträge).
 - Fachinformation: eingebaut ist Variante 1, Link je ATC-Code auf
   `https://amiko.oddb.org/?atc_query=<ATC>`. Später, sobald die SAPP die
   Spalte «Swissmedic-Nr.» ergänzt: Direktlink
@@ -71,9 +71,16 @@ Monographien (Paywall) später über rustpay (github.com/zdavatz/rustpay).
   Monographie-Links der XLSX blendet das Plugin aus (Option
   `sappdose_monographie_links` = '1' schaltet sie ein).
 - Test-Kasse: ein Produkt `monographien` «Zugang zu allen SAPP-Monographien»
-  (43 PDFs, 42 Wirkstoffe, Testpreis CHF 1.00, 365 Tage); das alte Produkt
+  (43 PDFs, 42 Wirkstoffe, CHF 50.– für ein Jahr, aber Testkonto, 365 Tage);
+  das alte Produkt
   `acetylsalicylsaeure` bleibt ohne Wirkstoffe für die Bestellungen 1 und 2.
   Vorherige Konfiguration in `kasse.json.alt`.
+- Beiträge (z.B. `/2024/11/03/aciclovir/`, 46 Stück, Elementor): Das Plugin
+  hängt über `the_content` einen Kasten «SAPP-Monographie …» mit Link zur
+  Kaufseite an (`Sappdose_Kasse::beitrag_kasten`, Zuordnung Titel ↔
+  Wirkstoff/Dateiname über die ersten 6 Buchstaben); 40 Beiträge haben ihn.
+  Die Kaufseite ist `sappdose_seite` (heute die passwortgeschützte Testseite).
+  Jetpack «Teilen» (sharedaddy) und «Likes» sind seit 07.12.2026 aus.
 - Kasse: Kauf-Knopf und Formular nur auf der Seite `sappdose_seite`
   (heute 1048, Testseite). Die Testbestellung der SAPP wurde freigegeben,
   aber deren Mails kamen bei der SAPP nicht an (auch WordPress-

@@ -311,7 +311,13 @@ final class Sappdose_Plugin {
 				$html .= '<p class="sappdose-monographie"><a href="' . esc_url( $l ) . '">' . esc_html( '' !== $titel ? $titel : 'SAPP-Monographie' ) . '</a></p>';
 			}
 		}
-		$html .= Sappdose_Kasse::knopf( $name, $basis );
+		$knopf = Sappdose_Kasse::knopf( $name, $basis );
+		if ( '' === $knopf && Sappdose_Kasse::aktiv() ) {
+			// Seite ohne Kasse (öffentlich): Kasten mit Link zur Kaufseite.
+			$p     = Sappdose_Kasse::produkte_fuer( $name )[0] ?? null;
+			$knopf = $p ? Sappdose_Kasse::monographie_kasten( $name, $p ) : '';
+		}
+		$html .= $knopf;
 		if ( $stand ) {
 			$html .= '<p class="sappdose-stand">Stand der Empfehlung: ' . esc_html( self::monat( $stand ) ) . '</p>';
 		}

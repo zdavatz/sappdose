@@ -144,7 +144,9 @@ final class Sappdose_Kasse {
 					throw new InvalidArgumentException( "Produkt $id: Datei braucht name und pfad" );
 				}
 				$dateien[] = array(
-					'name' => (string) $d['name'],
+					'name'  => (string) $d['name'],
+					'titel' => trim( (string) ( $d['titel'] ?? '' ) ),
+					'stand' => trim( (string) ( $d['stand'] ?? '' ) ),
 					'pfad' => str_starts_with( $pfad, '/' ) ? $pfad : rtrim( $ordner, '/' ) . '/' . $pfad,
 				);
 			}
@@ -550,22 +552,25 @@ final class Sappdose_Kasse {
 			status_header( 404 );
 			return '<p class="sappdose-leer">Dieses Angebot gibt es nicht.</p>';
 		}
-		$dateien = implode( '', array_map( static fn( $d ) => '<li>' . esc_html( $d['name'] ) . '</li>', $p['dateien'] ) );
+		$dateien = implode( '', array_map( static fn( $d ) => '<li>' . self::datei_text( $d ) . '</li>', $p['dateien'] ) );
 		$fehler  = self::$formular_fehler ? '<p class="sappdose-fehler" role="alert">' . esc_html( self::$formular_fehler ) . '</p>' : '';
 		// phpcs:ignore WordPress.Security.NonceVerification
 		$wert = static fn( $k ) => isset( $_POST[ $k ] ) ? esc_attr( sanitize_text_field( wp_unslash( (string) $_POST[ $k ] ) ) ) : '';
 		return '<article class="sappdose-kauf"><h2>' . esc_html( $p['titel'] ) . '</h2>'
 			. self::absaetze( $p['beschreibung'] )
 			. '<p><strong>Preis: ' . esc_html( self::preis( $p ) ) . '</strong></p>'
-			. '<p>Enthalten:</p><ul>' . $dateien . '</ul>'
+			. '<p>Enthalten (' . count( $p['dateien'] ) . '):</p><ul class="sappdose-dateiliste">' . $dateien . '</ul>'
 			. '<p class="sappdose-hinweis-box">Sie erhalten die Rechnung mit Schweizer QR-Code per Mail. Sobald die Zahlung eingegangen ist, schicken wir Ihnen einen Link zum Herunterladen (' . (int) $p['gueltig_tage'] . ' Tage gültig).</p>'
 			. $fehler
 			. '<form class="sappdose-bestellen" method="post" action="' . esc_url( add_query_arg( 'kaufen', $p['id'], $basis ) ) . '">'
 			. '<input type="hidden" name="sappdose_kaufen" value="' . esc_attr( $p['id'] ) . '">'
+			. '<div class="sappdose-zeile">'
 			. '<p><label>Name<br><input type="text" name="name" required maxlength="100" autocomplete="name" value="' . $wert( 'name' ) . '"></label></p>'
 			. '<p><label>E-Mail<br><input type="email" name="email" required maxlength="254" autocomplete="email" value="' . $wert( 'email' ) . '"></label></p>'
+			. '<p class="sappdose-senden"><button type="submit">Rechnung anfordern</button></p>'
+			. '</div>'
 			. '<p class="sappdose-falle" aria-hidden="true"><label>Webseite<input type="text" name="webseite" tabindex="-1" autocomplete="off"></label></p>'
-			. '<p><button type="submit">Rechnung anfordern</button></p></form></article>';
+			. '</form></article>';
 	}
 
 	private static function danke_seite( string $s, bool $mail_fehlte ): string {
@@ -591,10 +596,16 @@ final class Sappdose_Kasse {
 		list( $b, $p ) = $g;
 		$liste = '';
 		foreach ( $p['dateien'] as $i => $d ) {
-			$liste .= '<li><a href="' . esc_url( rest_url( 'sappdose/v1/datei/' . $s . '/' . ( $i + 1 ) ) ) . '">' . esc_html( $d['name'] ) . '</a></li>';
+			$liste .= '<li><a href="' . esc_url( rest_url( 'sappdose/v1/datei/' . $s . '/' . ( $i + 1 ) ) ) . '">' . self::datei_text( $d ) . '</a></li>';
 		}
-		return '<h2>' . esc_html( $p['titel'] ) . '</h2><p>Guten Tag ' . esc_html( $b['name'] ) . ', hier sind Ihre Dateien:</p><ul>' . $liste
+		return '<h2>' . esc_html( $p['titel'] ) . '</h2><p>Guten Tag ' . esc_html( $b['name'] ) . ', hier sind Ihre Dateien:</p><ul class="sappdose-dateiliste">' . $liste
 			. '</ul><p>Der Link gilt bis ' . esc_html( self::datum( (int) $b['gueltig_bis'] ) ) . '.</p>';
+	}
+
+	/** «Acetylsalicylsäure 16.9.2025» (Titel und Stand aus der Konfiguration), sonst der Dateiname. */
+	private static function datei_text( array $d ): string {
+		$t = '' !== ( $d['titel'] ?? '' ) ? $d['titel'] : $d['name'];
+		return esc_html( $t ) . ( '' !== ( $d['stand'] ?? '' ) ? ' <span class="sappdose-stand-klein">' . esc_html( $d['stand'] ) . '</span>' : '' );
 	}
 
 	/** Kasten «Monographie kaufen» auf der Wirkstoffseite. */

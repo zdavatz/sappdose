@@ -18,11 +18,12 @@
       "titel": "SAPP-Monographie Paracetamol",
       "beschreibung": "Die vollständige Monographie der SAPP als PDF.",
       "preis": "30.00",
+      "zeitraum": "für ein Jahr",
       "waehrung": "CHF",
       "gueltig_tage": 30,
       "wirkstoffe": ["Paracetamol"],
       "dateien": [
-        { "name": "SAPP_Monographie_Paracetamol.pdf", "pfad": "pdf/paracetamol.pdf" }
+        { "name": "SAPP_Monographie_Paracetamol.pdf", "pfad": "pdf/paracetamol.pdf", "titel": "Paracetamol", "stand": "29.12.2025" }
       ]
     }
   ]

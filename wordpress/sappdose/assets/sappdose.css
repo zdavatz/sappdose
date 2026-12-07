@@ -55,7 +55,15 @@
 .sappdose-kaufen h3 { margin-top: 0; font-size: 1rem; }
 .sappdose-knopf { display: inline-block; padding: .5rem 1.1rem; border: 1px solid currentColor; border-radius: 3px; text-decoration: none; }
 .sappdose-hinweis-box { padding: .75rem 1rem; background: var(--sappdose-flaeche); }
-.sappdose-bestellen input[type=text], .sappdose-bestellen input[type=email] { width: 100%; max-width: 28rem; padding: .5rem; }
+.sappdose-bestellen input[type=text], .sappdose-bestellen input[type=email] { width: 100%; padding: .5rem; }
+.sappdose-zeile { display: flex; gap: 1rem; align-items: flex-end; max-width: 56rem; }
+.sappdose-zeile > p.sappdose-senden { flex: 0 0 auto; }
+.sappdose-senden button { padding: .5rem 1.1rem; white-space: nowrap; }
+.sappdose-zeile > p { flex: 1; min-width: 0; margin-top: 0; }
+.sappdose-bestellen label { display: block; }
+.sappdose-dateiliste { columns: 3 14rem; column-gap: 2rem; padding-left: 1.2rem; margin: 0 0 1.5rem; }
+.sappdose-dateiliste li { break-inside: avoid; }
+.sappdose-stand-klein { opacity: .6; font-size: .85em; white-space: nowrap; }
 .sappdose-falle { position: absolute; left: -9999px; }
 
 /* Handy: jede Zeile als Karte, Spaltentitel aus data-label. */
@@ -66,5 +74,5 @@
 	.sappdose-tabelle td { border: 0; border-top: 1px solid var(--sappdose-linie); display: grid; grid-template-columns: 8.5rem 1fr; gap: .5rem; }
 	.sappdose-tabelle td:first-child { border-top: 0; font-weight: 600; }
 	.sappdose-tabelle td::before { content: attr(data-label); font-weight: 600; opacity: .7; }
-	.sappdose-feld { flex-direction: column; }
+	.sappdose-feld, .sappdose-zeile { flex-direction: column; gap: 0; align-items: stretch; }
 }

@@ -32,7 +32,7 @@ Monographien (Paywall) später über rustpay (github.com/zdavatz/rustpay).
 - Öffentlich seit 06.12.2026: `[sappdose]` auf «Arzneimittelwirkstoffe»
   (ID 173, `/wirkstoffdosierungen/`, Elementor: HTML-Widget 2325968 statt
   Ivory-Search; alter `_elementor_data` in `.sappdose/seite173_elementor_vorher.json`).
-  Plugin 0.3.3, Datenbank aus der XLSX vom 05.12.2026 (266 Einträge).
+  Plugin 0.3.4, Datenbank aus der XLSX vom 05.12.2026 (266 Einträge).
 - Fachinformation: eingebaut ist Variante 1, Link je ATC-Code auf
   `https://amiko.oddb.org/?atc_query=<ATC>`. Später, sobald die SAPP die
   Spalte «Swissmedic-Nr.» ergänzt: Direktlink
@@ -81,6 +81,8 @@ Monographien (Paywall) später über rustpay (github.com/zdavatz/rustpay).
   Wirkstoff/Dateiname über die ersten 6 Buchstaben); 40 Beiträge haben ihn.
   Die Kaufseite ist `sappdose_seite` (heute die passwortgeschützte Testseite).
   Jetpack «Teilen» (sharedaddy) und «Likes» sind seit 07.12.2026 aus.
+- Footer (Elementor-Vorlage 139, Widget 072b369): «ywesee» verlinkt
+  ywesee.com (neuer Tab); alter Stand in `.sappdose/footer139_elementor_vorher.json`.
 - Kasse: Kauf-Knopf und Formular nur auf der Seite `sappdose_seite`
   (heute 1048, Testseite). Die Testbestellung der SAPP wurde freigegeben,
   aber deren Mails kamen bei der SAPP nicht an (auch WordPress-

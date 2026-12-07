@@ -16,8 +16,11 @@ auf einer Seite den Shortcode `[sappdose]` einsetzen (Elementor: Widget
   Indikation und Applikationsart
 - Trefferliste (`?sappdose_q=…`) und Wirkstoffseite (`?wirkstoff=<slug>`, mit
   eigenem Suchfeld zum Weitersuchen) mit
-  SAPP-Empfehlung, ATC-Codes, Dosierungstabelle (1.–3. Trimenon, Stillzeit,
-  peripartal), Link zur Monographie und Stand der Empfehlung
+  SAPP-Empfehlung, ATC-Codes, Link «Präparate und Fachinformation (AmiKo)» je
+  ATC-Code (`https://amiko.oddb.org/?atc_query=<ATC>`), Tabelle «Dosierung
+  (max. Tagesdosis)» (1.–3. Trimenon, Stillzeit, peripartal, ohne
+  Zebrastreifen des Themes), Kasten «SAPP-Monographie» mit Link zur
+  Kaufseite und Stand der Empfehlung
 - Empfehlung «keine» erscheint nicht (kein Kasten); «-» wie leere Zelle («–»)
 - unbekannter Wirkstoff: HTTP 404
 - auf dem Handy die Tabelle als Karten
@@ -51,19 +54,28 @@ Datei gelesen wird).
 
 ## Einstellungen
 
-- Frei sichtbare Empfehlung: «Empfehlung für SAPPdose» oder «Empfehlung gemäss
-  SAPP-Monographie» (Entscheid der SAPP steht aus)
+- Frei sichtbare Empfehlung: «Empfehlung für SAPPdose» (so von der SAPP
+  entschieden) oder «Empfehlung gemäss SAPP-Monographie»
 - Gelb markierte Einträge: mit Hinweis «in Klärung» anzeigen oder verbergen
-  (Entscheid der SAPP steht aus)
+  (seit der XLSX vom 05.12.2026 gibt es keine mehr)
+- Option `sappdose_monographie_links` (nur per wp-cli, Standard aus): die
+  rohen Monographie-Links der XLSX anzeigen. Aus, solange die Monographien
+  nur über die Kasse erhältlich sind.
 
-## Kasse (Monographien gegen QR-Rechnung)
+## Kasse (Zugang zu den Monographien gegen QR-Rechnung)
 
 Wie [rustpay](https://github.com/zdavatz/rustpay), aber in PHP im Plugin, weil
-auf WordPress.com kein eigener Server läuft (`includes/kasse/`):
+auf WordPress.com kein eigener Server läuft (`includes/kasse/`). Verkauft
+wird ein Produkt «Zugang zu allen SAPP-Monographien» (alle PDFs, ein Jahr).
 
-1. Auf der Wirkstoffseite steht «Kaufen», wenn ein Produkt in `kasse.json`
-   den Wirkstoff unter `wirkstoffe` nennt. Kaufseite `?kaufen=<produkt>`:
-   Name und Mailadresse.
+1. Auf der Seite «Seite mit der Suche» (`sappdose_seite`) steht auf der
+   Wirkstoffseite ein Kauf-Knopf, wenn ein Produkt in `kasse.json` den
+   Wirkstoff unter `wirkstoffe` nennt. Auf anderen Seiten mit `[sappdose]`
+   und unter den Beiträgen zu Wirkstoffen (`the_content`, Zuordnung Titel ↔
+   Wirkstoff oder Dateiname über die ersten 6 Buchstaben) steht stattdessen
+   ein Kasten «SAPP-Monographie …» mit Link zur Kaufseite. Kaufseite
+   `?kaufen=<produkt>`: enthaltene Monographien in Spalten, Name, Mailadresse
+   und «Rechnung anfordern» in einer Zeile.
 2. Bestellung mit eigener SCOR-Referenz (`RF..K00000001`), QR-Rechnung als
    PDF per Mail (`wp_mail`, Kopie an `kopie`), Rechnung auch unter
    `/wp-json/sappdose/v1/rechnung/<64 Hex>`.
@@ -85,6 +97,10 @@ auf WordPress.com kein eigener Server läuft (`includes/kasse/`):
   anderen Ort. Schalter «Kasse aktiv» und «Seite mit der Suche» in den
   Einstellungen. Ausgeschaltet: keine neuen Bestellungen, verkaufte Links
   gelten weiter.
+- Produkt: `preis` («50.00», für die Rechnung), `zeitraum` («für ein
+  Jahr», nur Anzeige: «CHF 50.– für ein Jahr»), `gueltig_tage`; je Datei
+  `name` (Download), `pfad`, `titel` und `stand` (Anzeige, «Paracetamol
+  29.12.2025»).
 - Gegen Missbrauch: Feld-Falle für Roboter, höchstens 5 Bestellungen je
   Mailadresse und Stunde. Freigabe nur für Admins, mit Nonce.
 

@@ -6,9 +6,10 @@ Datenbank für sappdose.ch (SAPP, Arzneimittel in Schwangerschaft und
 Stillzeit). Die Wirkstoffübersicht der SAPP (XLSX) wird mit Rust in SQLite
 importiert. Lizenz GPL-3.0-or-later. Kunde: SAPP; die Webseite ist WordPress
 auf WordPress.com (mit Hosting-Funktionen: Plugins, SFTP). Bezahlung der
-Monographien (Paywall) später über rustpay (github.com/zdavatz/rustpay).
+Monographien (Paywall) wie rustpay (github.com/zdavatz/rustpay), aber in PHP
+im Plugin.
 
-## Betrieb (Stand 06.12.2026, abends)
+## Betrieb (Stand 07.12.2026)
 
 - Datenfluss: SAPP schickt XLSX an ywesee → aus jeder neuen XLSX eine neue
   `sappdose.sqlite` → ywesee lädt sie per SSH/SFTP auf sappdose.ch. Kein
@@ -54,13 +55,16 @@ Monographien (Paywall) später über rustpay (github.com/zdavatz/rustpay).
   Am 05.12.2026 hat die SAPP ihn an die Seite gehängt; der Zugang funktioniert.
 - Kasse (06.12.2026): rustpay läuft nicht auf WordPress.com (kein eigener
   Server), darum derselbe Ablauf in PHP im Plugin. Seit 06.12.2026 auf
-  sappdose.ch aktiv, nur auf der Testseite (einzige Seite mit `[sappdose]`;
-  Option `sappdose_seite` = 1048), mit TEST-Konfiguration
-  `/srv/htdocs/.sappdose/kasse.json`: Beispiel-IBAN «TEST Muster AG», ein
-  Produkt Acetylsalicylsäure zu CHF 1.00, Absender `wordpress@sappdose.ch`,
-  keine Kopie an die SAPP. Ganzer Ablauf live getestet (Bestellung 1,
+  sappdose.ch aktiv, Kaufseite nur auf der Testseite (Option
+  `sappdose_seite` = 1048), mit TEST-Konfiguration
+  `/srv/htdocs/.sappdose/kasse.json`: Beispiel-IBAN «TEST Muster AG»,
+  Absender `wordpress@sappdose.ch`, keine Kopie an die SAPP. Ganzer Ablauf
+  am 06.12.2026 live getestet (Bestellung 1 mit dem damaligen ASS-Produkt,
   Mails an zdavatz@ywesee.com kamen an, Download = Original-PDF). Der
   Admin-Knopf ist nur per wp-cli (`Sappdose_Kasse::freigeben`) geprüft.
+  Vorgeschlagen (Mail 07.12.2026): Absender wordpress@sappdose.ch, Antworten
+  und Kopie an info@sappinfo.ch (sappinfo.ch-SPF erlaubt nur Hostpoint);
+  «Antwort an» fehlt in der Kasse noch.
 - Monographien (07.12.2026): Die 43 Monographien der SAPP (jeweils neueste
   Fassung «<Name>-SAPP-finalN-<Datum>.pdf» von sappinfo.ch) liegen geschützt
   in `/srv/htdocs/.sappdose/pdf/`. Zuordnung über «Monographielink» der XLSX
@@ -97,8 +101,9 @@ Monographien (Paywall) später über rustpay (github.com/zdavatz/rustpay).
 - `src/xlsx.rs`: XLSX lesen. Werte über calamine; gelbe Zellen (offene Punkte)
   und Hyperlinks selbst aus styles.xml und dem Tabellenblatt (quick-xml 0.37,
   nicht 0.42: dort sind Namen `&str` statt Bytes)
-- `src/db.rs`: Schema, Import als neue Version, ATC-Aufteilung, Prüfdatum
-  («MM.JJJJ» am Textende → `stand`), FTS5-Suche
+- `src/db.rs`: Schema (neue Spalten werden in älteren Datenbanken
+  nachgetragen), Import als neue Version, ATC-Aufteilung, Prüfdatum
+  (`stand` aus «letztes Update», sonst «MM.JJJJ» am Textende), FTS5-Suche
 - `wordpress/sappdose/`: WordPress-Plugin (PHP), liest `sappdose.sqlite` nur
   (PDO, read-only), Shortcode `[sappdose]`, REST `sappdose/v1/suche`. Lokal
   testen: PHP gibt es nur in `~/roots/debian` (`debian php …`, Pfade unter
@@ -128,5 +133,5 @@ Monographien (Paywall) später über rustpay (github.com/zdavatz/rustpay).
 
 ```bash
 cargo build --release && cargo test --release
-./target/release/sappdose --db daten/sappdose.sqlite import daten/SAPPdose_Wirkstoffübersicht_20261124.xlsx
+./target/release/sappdose --db daten/sappdose.sqlite import daten/SAPPdose_Wirkstoffübersicht_20261205.xlsx
 ```

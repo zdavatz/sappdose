@@ -20,10 +20,10 @@ cargo test --release
 
 ```bash
 # prüfen: Spaltenzuordnung, gelb markierte Zellen, fehlende Spalten
-sappdose import --pruefen SAPPdose_Wirkstoffübersicht_20261124.xlsx
+sappdose import --pruefen SAPPdose_Wirkstoffübersicht_20261205.xlsx
 
 # als neue Version importieren
-sappdose --db sappdose.sqlite import SAPPdose_Wirkstoffübersicht_20261124.xlsx \
+sappdose --db sappdose.sqlite import SAPPdose_Wirkstoffübersicht_20261205.xlsx \
     --von "Vorname Name" --kommentar "Stand 24.11.2026"
 
 sappdose --db sappdose.sqlite versionen       # alle Versionen
@@ -52,10 +52,13 @@ Die Datenbank entsteht bei ywesee, nicht auf der Webseite:
 ## WordPress-Plugin
 
 Im Ordner `wordpress/sappdose/`, Beschreibung in [wordpress/README.md](wordpress/README.md).
-Shortcode `[sappdose]`: Suche mit Vorschlägen und Wirkstoffseite mit Dosierungstabelle.
-Dazu die Kasse für die Monographien (Schweizer QR-Rechnung, Ablauf wie
-[rustpay](https://github.com/zdavatz/rustpay), in PHP), Tests mit
-`php wordpress/tests/kasse-test.php`.
+Shortcode `[sappdose]`: Suche mit Vorschlägen und Wirkstoffseite mit
+Dosierungstabelle und Link zu den Präparaten in AmiKo. Öffentlich auf
+https://sappdose.ch/wirkstoffdosierungen/.
+Dazu die Kasse: Zugang zu allen SAPP-Monographien gegen Schweizer
+QR-Rechnung (Ablauf wie [rustpay](https://github.com/zdavatz/rustpay), in
+PHP); unter den Wirkstoff-Beiträgen ein Kasten mit Link zur Kaufseite. Tests
+mit `php wordpress/tests/kasse-test.php`.
 
 ## md2pdf
 
@@ -75,8 +78,8 @@ Tabellen haben geschlossene Rahmen, auch über einen Seitenumbruch.
 
 Gelesen wird das erste Tabellenblatt, Zeile 1 enthält die Überschriften. Die
 Spalten werden über ihre Überschrift zugeordnet, die Reihenfolge ist egal.
-Erkannt werden sowohl die Überschriften der Datei vom 24.11.2026 als auch die
-für die künftige Datei angekündigten:
+Erkannt werden die Überschriften der Dateien vom 24.11.2026 und 05.12.2026
+sowie weitere angekündigte:
 
 | Feld (SQLite)            | Überschriften                                              |
 |--------------------------|------------------------------------------------------------|
@@ -91,6 +94,9 @@ für die künftige Datei angekündigten:
 | `peripartal`             | Peripartal, Peripartale Dosierung                          |
 | `bemerkung`              | Bemerkung, Bemerkungen                                     |
 | `monographie_link`       | Monographielink                                            |
+| `stabile_id`             | Stabile ID                                                 |
+| `titel_monographie`      | Titel Monographie                                          |
+| `letztes_update`         | letztes Update [Monat/Jahr]                                |
 
 Spalten mit anderen Überschriften gehen nicht verloren, sie landen in der
 Tabelle `zusatz`. Neue Spalten (z.B. eine Risikoklassifikation) können also
@@ -104,7 +110,9 @@ stehen in `eintrag.offene_punkte`. Hyperlinks in Zellen stehen in `link`.
 
 - `import`: eine Zeile je Version (Datei, SHA-256, Zeitpunkt, wer, Kommentar)
 - `eintrag`: die Zeilen der Tabelle, je Version; `stand` ist das Prüfdatum
-  (`JJJJ-MM`), wenn der Empfehlungstext auf «MM.JJJJ» endet
+  (`JJJJ-MM`) aus «letztes Update» («9.2025»), sonst aus dem Ende des
+  Empfehlungstexts («… 12.2025»). Ältere Datenbanken bekommen neue Spalten
+  beim Öffnen nachgetragen.
 - `atc`: die einzelnen ATC-Codes eines Eintrags (eine Zelle enthält oft mehrere)
 - `suche`: FTS5-Volltextindex (Wirkstoff, ATC, Indikation, Applikationsart,
   Kurzempfehlung), Umlaute und Akzente werden ignoriert
@@ -114,7 +122,7 @@ Die XLSX-Dateien der SAPP liegen in `daten/`. Die SQLite-Datenbank wird
 daraus erzeugt und ist nicht im Repository:
 
 ```bash
-sappdose --db daten/sappdose.sqlite import daten/SAPPdose_Wirkstoffübersicht_20261124.xlsx
+sappdose --db daten/sappdose.sqlite import daten/SAPPdose_Wirkstoffübersicht_20261205.xlsx
 ```
 
 ## Lizenz

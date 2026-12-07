@@ -1,6 +1,7 @@
 {
   "_hinweis": "Vorlage. Auf dem Server als /srv/htdocs/.sappdose/kasse.json (nicht öffentlich). Beispiel-IBAN ersetzen; eine QR-IBAN wird abgewiesen.",
-  "absender": "SAPP <info@sappinfo.ch>",
+  "absender": "SAPP <wordpress@sappdose.ch>",
+  "antwort_an": "info@sappinfo.ch",
   "kopie": "info@sappinfo.ch",
   "glaeubiger": {
     "iban": "CH93 0076 2011 6238 5295 7",

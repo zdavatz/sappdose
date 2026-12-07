@@ -95,6 +95,7 @@ file_put_contents( "$ordner/daten.sqlite", 'SQLite format 3' );
 $konfig = array(
 	'absender'   => 'SAPP <info@sappinfo.ch>',
 	'kopie'      => 'info@sappinfo.ch',
+	'antwort_an' => 'info@sappinfo.ch',
 	'glaeubiger' => $g,
 	'produkte'   => array(
 		array(
@@ -123,6 +124,7 @@ $konfig = array(
 wirft( fn() => Sappdose_Kasse::pruefen( array_merge( $konfig, array( 'glaeubiger' => array_merge( $g, array( 'iban' => 'CH4431999123000889012' ) ) ) ), $ordner ), 'Konfiguration mit QR-IBAN', 'QR-IBAN' );
 wirft( fn() => Sappdose_Kasse::pruefen( array_merge( $konfig, array( 'produkte' => array( array_merge( $konfig['produkte'][0], array( 'preis' => '30' ) ) ) ) ), $ordner ), 'Preis ohne Rappen', 'preis' );
 wirft( fn() => Sappdose_Kasse::pruefen( array_merge( $konfig, array( 'absender' => 'niemand' ) ), $ordner ), 'Absender ohne Adresse', 'absender' );
+wirft( fn() => Sappdose_Kasse::pruefen( array_merge( $konfig, array( 'antwort_an' => 'niemand' ) ), $ordner ), 'Antwort-an ohne Adresse', 'antwort_an' );
 wirft( fn() => Sappdose_Kasse::pruefen( array_merge( $konfig, array( 'produkte' => array( array_merge( $konfig['produkte'][1], array( 'positionen' => array( array( 'id' => 'x', 'titel' => 'X', 'preis' => '1.00' ) ) ) ) ) ) ), $ordner ), 'Position ohne Dateien', 'weder' );
 $rel = Sappdose_Kasse::pruefen( array_merge( $konfig, array( 'produkte' => array( array_merge( $konfig['produkte'][0], array( 'dateien' => array( array( 'name' => 'x.pdf', 'pfad' => 'pdf/x.pdf' ) ) ) ) ) ) ), '/srv/htdocs/.sappdose' );
 pruefe( '/srv/htdocs/.sappdose/pdf/x.pdf' === $rel['produkte']['paracetamol']['dateien'][0]['pfad'], 'relativer Dateipfad ab dem Ordner der Konfiguration' );

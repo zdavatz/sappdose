@@ -77,7 +77,8 @@ wird ein Produkt «Zugang zu allen SAPP-Monographien» (alle PDFs, ein Jahr).
    `?kaufen=<produkt>`: enthaltene Monographien in Spalten, Name, Mailadresse
    und «Rechnung anfordern» in einer Zeile.
 2. Bestellung mit eigener SCOR-Referenz (`RF..K00000001`), QR-Rechnung als
-   PDF per Mail (`wp_mail`, Kopie an `kopie`), Rechnung auch unter
+   PDF per Mail (`wp_mail`, Absender `absender`, Antworten an `antwort_an`,
+   Kopie an `kopie`), Rechnung auch unter
    `/wp-json/sappdose/v1/rechnung/<64 Hex>`.
 3. Die SAPP prüft den Zahlungseingang im E-Banking und klickt im
    WordPress-Admin unter «SAPPdose Kasse» auf «bezahlt – Link senden».

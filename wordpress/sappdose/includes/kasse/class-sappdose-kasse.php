@@ -112,6 +112,9 @@ final class Sappdose_Kasse {
 		if ( ! self::adresse_gueltig( self::nur_adresse( (string) ( $k['absender'] ?? '' ) ) ) ) {
 			throw new InvalidArgumentException( 'absender fehlt oder ist keine Mailadresse, etwa «SAPP <info@sappinfo.ch>»' );
 		}
+		if ( ! empty( $k['antwort_an'] ) && ! self::adresse_gueltig( (string) $k['antwort_an'] ) ) {
+			throw new InvalidArgumentException( 'antwort_an ist keine Mailadresse' );
+		}
 		if ( ! empty( $k['kopie'] ) && ! self::adresse_gueltig( (string) $k['kopie'] ) ) {
 			throw new InvalidArgumentException( 'kopie ist keine Mailadresse' );
 		}
@@ -413,6 +416,9 @@ final class Sappdose_Kasse {
 			return (bool) call_user_func( self::$senden, $an, $betreff, $text, $anhang, $k );
 		}
 		$kopf = array( 'From: ' . $k['absender'], 'Content-Type: text/plain; charset=UTF-8' );
+		if ( ! empty( $k['antwort_an'] ) ) {
+			$kopf[] = 'Reply-To: ' . $k['antwort_an'];
+		}
 		if ( ! empty( $k['kopie'] ) ) {
 			$kopf[] = 'Bcc: ' . $k['kopie'];
 		}

@@ -33,7 +33,7 @@ im Plugin.
 - Öffentlich seit 06.12.2026: `[sappdose]` auf «Arzneimittelwirkstoffe»
   (ID 173, `/wirkstoffdosierungen/`, Elementor: HTML-Widget 2325968 statt
   Ivory-Search; alter `_elementor_data` in `.sappdose/seite173_elementor_vorher.json`).
-  Plugin 0.3.5, Datenbank aus der XLSX vom 05.12.2026 (266 Einträge).
+  Plugin 0.3.6, Datenbank aus der XLSX vom 05.12.2026 (266 Einträge).
 - Fachinformation: eingebaut ist Variante 1, Link je ATC-Code auf
   `https://amiko.oddb.org/?atc_query=<ATC>`. Später, sobald die SAPP die
   Spalte «Swissmedic-Nr.» ergänzt: Direktlink
@@ -47,9 +47,10 @@ im Plugin.
   Adresse hat die SAPP per Mail geschickt (nicht ins Repository, gehören
   nur in `.sappdose/kasse.json`).
 - Preise: Zugang zu allen Monographien, 1 Person CHF 50 pro Jahr,
-  Institution (mehrere Lizenzen) CHF 400. Die Kasse verkauft heute einzelne
-  PDFs und muss dafür auf Zugänge umgebaut werden (offen: Anmeldung,
-  Anzahl Personen je Institution).
+  Institution (mehrere Lizenzen) CHF 400 (offen: Anmeldung, Anzahl Personen
+  je Institution); SQLite-Datenbank CHF 1000 pro Jahr (Zustimmung der SAPP
+  offen). Die SAPP entfernt die Dateien von sappinfo.ch, sobald alles auf
+  sappdose.ch läuft.
 - 30.11.2026: Vorschlag (PDF) an die SAPP gesendet, danach der öffentliche
   SSH-Schlüssel (`~/.ssh/id_ed25519.pub`, SHA256:EC62LTwtpY7ay8Ovacsbx56MEDYGKTv4qdaHqG7Crhs).
   Am 05.12.2026 hat die SAPP ihn an die Seite gehängt; der Zugang funktioniert.
@@ -62,20 +63,25 @@ im Plugin.
   am 06.12.2026 live getestet (Bestellung 1 mit dem damaligen ASS-Produkt,
   Mails an zdavatz@ywesee.com kamen an, Download = Original-PDF). Der
   Admin-Knopf ist nur per wp-cli (`Sappdose_Kasse::freigeben`) geprüft.
-  Vorgeschlagen (Mail 07.12.2026): Absender wordpress@sappdose.ch, Antworten
-  und Kopie an info@sappinfo.ch (sappinfo.ch-SPF erlaubt nur Hostpoint);
-  «Antwort an» fehlt in der Kasse noch.
-- Monographien (07.12.2026): Die 43 Monographien der SAPP (jeweils neueste
-  Fassung «<Name>-SAPP-finalN-<Datum>.pdf» von sappinfo.ch) liegen geschützt
-  in `/srv/htdocs/.sappdose/pdf/`. Zuordnung über «Monographielink» der XLSX
+  Mails: Absender `SAPPdose <wordpress@sappdose.ch>`, `antwort_an`
+  info@sappinfo.ch (Reply-To; von der SAPP am 07.12.2026 bestätigt;
+  sappinfo.ch-SPF erlaubt nur Hostpoint). SPF, DKIM (wpcloud1) und DMARC
+  von sappdose.ch bestehen bei Gmail; zueripharm.ch hält die Mails trotzdem
+  in einer Quarantäne zurück (IT der SAPP muss freischalten).
+- Monographien (07.12.2026): 48 Monographien liegen geschützt in
+  `/srv/htdocs/.sappdose/pdf/`: 42 von sappinfo.ch (jeweils neueste Fassung
+  «<Name>-SAPP-finalN-<Datum>.pdf»), dazu von der SWITCHdrive-Freigabe der
+  SAPP («SAPPMonographien», 45 PDFs, 39 identisch) Clarithromycin, Fentanyl,
+  Ibuprofen, Metoprolol, Omeprazol und die neuere Mefenaminsäure
+  («<Name>-SAPP.pdf», Stand aus «letztes Update» der XLSX). Erythromycin:
+  Stand 7.2026 (laut SAPP). Es fehlt nur Morphin. Zuordnung über «Monographielink» der XLSX
   (39), Baldrian und Metformin über den Namen; Hämorrhoiden/Obstipation und
-  Schwangerschaftsübelkeit sind Themen-Monographien ohne Wirkstoff. Ohne PDF
-  auf sappinfo.ch: Clarithromycin, Fentanyl, Ibuprofen, Metoprolol, Morphin,
-  Omeprazol. Der öffentliche Mediathek-Anhang (ID 1047) ist gelöscht. Die
+  Schwangerschaftsübelkeit sind Themen-Monographien ohne Wirkstoff (nicht auf
+  SWITCHdrive, ebenso Valproinsäure). Der öffentliche Mediathek-Anhang (ID 1047) ist gelöscht. Die
   Monographie-Links der XLSX blendet das Plugin aus (Option
   `sappdose_monographie_links` = '1' schaltet sie ein).
 - Test-Kasse: ein Produkt `monographien` «Zugang zu allen SAPP-Monographien»
-  (43 PDFs, 42 Wirkstoffe, Testkonto, 365 Tage) mit drei kombinierbaren
+  (48 PDFs, 47 Wirkstoffe, Testkonto, 365 Tage) mit drei kombinierbaren
   Positionen: 1 Person CHF 50.–, Institution (Webzugang) CHF 400.–,
   SQLite-Datenbank CHF 1000.– (je pro Jahr). «Institution» liefert vorerst
   denselben Download-Link wie «1 Person»; Webzugang mit Anmeldung fehlt noch;
@@ -85,7 +91,8 @@ im Plugin.
 - Beiträge (z.B. `/2024/11/03/aciclovir/`, 46 Stück, Elementor): Das Plugin
   hängt über `the_content` einen Kasten «SAPP-Monographie …» mit Link zur
   Kaufseite an (`Sappdose_Kasse::beitrag_kasten`, Zuordnung Titel ↔
-  Wirkstoff/Dateiname über die ersten 6 Buchstaben); 40 Beiträge haben ihn.
+  Wirkstoff/Dateiname über die ersten 6 Buchstaben); 45 Beiträge haben ihn
+  (nur Morphin nicht).
   Die Kaufseite ist `sappdose_seite` (heute die passwortgeschützte Testseite).
   Jetpack «Teilen» (sharedaddy) und «Likes» sind seit 07.12.2026 aus.
 - Footer (Elementor-Vorlage 139, Widget 072b369): «ywesee» verlinkt

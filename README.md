@@ -55,9 +55,11 @@ Im Ordner `wordpress/sappdose/`, Beschreibung in [wordpress/README.md](wordpress
 Shortcode `[sappdose]`: Suche mit Vorschlägen und Wirkstoffseite mit
 Dosierungstabelle und Link zu den Präparaten in AmiKo. Öffentlich auf
 https://sappdose.ch/wirkstoffdosierungen/.
-Dazu die Kasse: Zugang zu allen SAPP-Monographien gegen Schweizer
-QR-Rechnung (Ablauf wie [rustpay](https://github.com/zdavatz/rustpay), in
-PHP); unter den Wirkstoff-Beiträgen ein Kasten mit Link zur Kaufseite. Tests
+Dazu die Kasse gegen Schweizer QR-Rechnung (Ablauf wie
+[rustpay](https://github.com/zdavatz/rustpay), in PHP), mit kombinierbaren
+Positionen: Zugang zu allen SAPP-Monographien für 1 Person oder eine
+Institution, Daten als SQLite-Datenbank. Unter den Wirkstoff-Beiträgen ein
+Kasten mit Link zur Kaufseite. Tests
 mit `php wordpress/tests/kasse-test.php`.
 
 ## md2pdf

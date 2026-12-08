@@ -112,7 +112,7 @@ $konfig = array(
 			'preis'        => '50.00',
 			'zeitraum'     => 'pro Jahr',
 			'gueltig_tage' => 365,
-			'dateien'      => array( array( 'name' => 'SAPP_Paracetamol.pdf', 'pfad' => "$ordner/paracetamol.pdf" ) ),
+			'dateien'      => array( array( 'name' => 'SAPP_Paracetamol.pdf', 'pfad' => "$ordner/paracetamol.pdf", 'titel' => 'Paracetamol', 'auch' => array( 'Morphin' ) ) ),
 			'positionen'   => array(
 				array( 'id' => 'person', 'titel' => '1 Person', 'preis' => '50.00', 'monographien' => true ),
 				array( 'id' => 'institution', 'titel' => 'Institution (Webzugang)', 'preis' => '400.00', 'monographien' => true ),
@@ -222,6 +222,31 @@ $GLOBALS['seite_id'] = 0;
 
 $rp = Sappdose_Kasse::bestellen( 'monographien+person+sqlite', 'Institut X', 'x@example.org' );
 pruefe( '1050.00' === $rp['bestellung']['betrag'] && 'monographien+person+sqlite' === $rp['bestellung']['produkt'], 'Bestellung mit zwei Positionen: Betrag und Code' );
+
+// ----------------------------------------------------- Persönliche Bestellseite
+$bp   = $rp['bestellung'];
+$mail = end( $post );
+pruefe( str_contains( $mail['text'], 'sappdose_bestellt=' . $bp['rechnung_schluessel'] ), 'Rechnungsmail mit Link zur persönlichen Bestellseite' );
+$_GET = array( 'sappdose_bestellt' => $bp['rechnung_schluessel'] );
+$h    = Sappdose_Kasse::seite( 'x' );
+pruefe( str_contains( $h, 'Zahlung ausstehend' ) && str_contains( $h, 'Lesezeichen' ) && ! str_contains( $h, 'sappdose/v1/datei/' ), 'Bestellseite vor der Zahlung: Stand, keine Dateien' );
+Sappdose_Kasse::freigeben( (int) $bp['id'] );
+$dl = Sappdose_Kasse::bestand()->nach_id( (int) $bp['id'] )['download_schluessel'];
+pruefe( str_contains( end( $post )['text'], 'sappdose_bestellt=' . $bp['rechnung_schluessel'] ), 'Download-Mail nennt auch die Bestellseite' );
+$h = Sappdose_Kasse::seite( 'x' );
+pruefe( str_contains( $h, 'Zahlung eingegangen' ) && str_contains( $h, 'sappdose/v1/datei/' . $dl . '/2' ), 'Bestellseite nach der Zahlung: Dateien ohne Mail' );
+$_GET = array();
+
+// ----------------------------------------------------- Verweis (Morphin → Codein) und Stand aus dem Admin
+$mono = Sappdose_Kasse::grundprodukt( 'monographien' );
+$h    = Sappdose_Kasse::monographie_kasten( 'Morphin', $mono );
+pruefe( str_contains( $h, 'SAPP-Monographie Paracetamol' ) && str_contains( $h, 'Morphin wird in der SAPP-Monographie Paracetamol behandelt' ), 'Verweis über «auch»' );
+pruefe( 'monographien' === ( Sappdose_Kasse::produkt_fuer_titel( 'Morphin' )['id'] ?? null ), 'Beitrag mit Verweis → Produkt' );
+pruefe( ! str_contains( Sappdose_Kasse::monographie_kasten( 'Paracetamol', $mono ), 'behandelt' ), 'ohne Verweis kein Hinweis' );
+$GLOBALS['optionen']['sappdose_datei_stand'] = array( "$ordner/paracetamol.pdf" => '7.2026' );
+$_GET = array( 'kaufen' => 'monographien' );
+pruefe( str_contains( Sappdose_Kasse::seite( 'x' ), 'Paracetamol <span class="sappdose-stand-klein">7.2026</span>' ), 'Stand aus dem Admin' );
+$_GET = array();
 
 array_map( 'unlink', glob( "$ordner/*" ) );
 rmdir( $ordner );

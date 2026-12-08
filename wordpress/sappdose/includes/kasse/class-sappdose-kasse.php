@@ -37,6 +37,7 @@ final class Sappdose_Kasse {
 		add_action( 'template_redirect', array( self::class, 'formular_verarbeiten' ), 5 );
 		add_action( 'admin_menu', array( self::class, 'menu' ) );
 		add_action( 'admin_post_sappdose_freigeben', array( self::class, 'admin_freigeben' ) );
+		add_action( 'admin_post_sappdose_hochladen', array( self::class, 'admin_hochladen' ) );
 		add_shortcode( 'sappdose_kasse', array( self::class, 'shortcode' ) );
 		add_filter( 'the_content', array( self::class, 'beitrag_kasten' ), 20 );
 	}
@@ -151,6 +152,7 @@ final class Sappdose_Kasse {
 						'name'  => (string) $d['name'],
 						'titel' => trim( (string) ( $d['titel'] ?? '' ) ),
 						'stand' => trim( (string) ( $d['stand'] ?? '' ) ),
+						'auch'  => array_values( array_map( 'strval', (array) ( $d['auch'] ?? array() ) ) ),
 						'pfad'  => str_starts_with( $pfad, '/' ) ? $pfad : rtrim( $ordner, '/' ) . '/' . $pfad,
 					);
 				}
@@ -258,7 +260,11 @@ final class Sappdose_Kasse {
 		foreach ( self::konfig()['produkte'] ?? array() as $p ) {
 			// Auch die Dateinamen («Amitriptylin-SAPP-final4-….pdf»), falls die
 			// XLSX den Wirkstoff anders schreibt («Amitryptilin»).
-			$namen = array_merge( $p['wirkstoffe'], array_map( static fn( $d ) => strtok( (string) $d['name'], '-' ), $p['dateien'] ?? array() ) );
+			$namen = array_merge(
+				$p['wirkstoffe'],
+				array_map( static fn( $d ) => strtok( (string) $d['name'], '-' ), $p['dateien'] ?? array() ),
+				...array_map( static fn( $d ) => $d['auch'] ?? array(), $p['dateien'] ?? array() )
+			);
 			foreach ( $namen as $w ) {
 				$s = self::stamm( (string) $w );
 				if ( $s === $t || substr( $s, 0, 6 ) === substr( $t, 0, 6 ) ) {
@@ -278,9 +284,32 @@ final class Sappdose_Kasse {
 		return add_query_arg( 'kaufen', $p['id'], self::seite_url() );
 	}
 
+	/**
+	 * Die Monographie zu einem Namen: über Titel bzw. Dateiname, sonst über
+	 * «auch» (z.B. Codein mit «auch»: ["Morphin"]). Zweiter Wert: über «auch».
+	 */
+	public static function datei_fuer( string $name, array $p ): array {
+		$t = self::stamm( $name );
+		foreach ( array( false, true ) as $verweis ) {
+			foreach ( $p['dateien'] ?? array() as $d ) {
+				$namen = $verweis ? ( $d['auch'] ?? array() ) : array( $d['titel'] ?? '', strtok( (string) $d['name'], '-' ) );
+				foreach ( $namen as $n ) {
+					$s = self::stamm( (string) $n );
+					if ( strlen( $s ) >= 5 && ( $s === $t || substr( $s, 0, 6 ) === substr( $t, 0, 6 ) ) ) {
+						return array( $d, $verweis );
+					}
+				}
+			}
+		}
+		return array( null, false );
+	}
+
 	/** Kasten «SAPP-Monographie …» mit Link zur Kaufseite. */
 	public static function monographie_kasten( string $name, array $p ): string {
-		return '<section class="sappdose sappdose-kaufen sappdose-monographie-kasten"><h3>SAPP-Monographie ' . esc_html( $name ) . '</h3>'
+		list( $d, $verweis ) = self::datei_fuer( $name, $p );
+		$titel = $verweis && '' !== ( $d['titel'] ?? '' ) ? $d['titel'] : $name;
+		return '<section class="sappdose sappdose-kaufen sappdose-monographie-kasten"><h3>SAPP-Monographie ' . esc_html( $titel ) . '</h3>'
+			. ( $verweis ? '<p>' . esc_html( $name ) . ' wird in der SAPP-Monographie ' . esc_html( $titel ) . ' behandelt.</p>' : '' )
 			. '<p>Die vollständige Monographie (PDF) gibt es mit dem «' . esc_html( $p['titel'] ) . '» (' . esc_html( self::preis( $p ) ) . ').</p>'
 			. '<p><a class="sappdose-knopf" href="' . esc_url( self::kauf_url( $p ) ) . '">Monographie lesen</a></p></section>';
 	}
@@ -372,6 +401,8 @@ final class Sappdose_Kasse {
 			. "Die QR-Rechnung liegt dieser Mail bei; Sie finden sie auch hier:\n$link\n\n"
 			. "Bitte zahlen Sie mit dem QR-Code oder mit der Referenz. Sobald die Zahlung eingegangen ist, "
 			. "erhalten Sie einen Link zum Herunterladen ({$p['gueltig_tage']} Tage gültig).\n\n"
+			. "Ihre persönliche Bestellseite (bitte als Lesezeichen speichern). Dort sehen Sie den Stand und laden nach der Zahlung "
+			. "die Dateien herunter, auch wenn eine Mail nicht ankommt:\n" . self::bestellung_url( $b['rechnung_schluessel'] ) . "\n\n"
 			. "Freundliche Grüsse\n{$k['glaeubiger']['name']}\n",
 			array( 'Rechnung_' . $b['id'] . '.pdf', $pdf )
 		);
@@ -389,6 +420,7 @@ final class Sappdose_Kasse {
 			'Download: ' . $p['titel'],
 			"Guten Tag {$b['name']}\n\nIhre Zahlung für «{$p['titel']}» ist eingegangen, vielen Dank.\n\n"
 			. "Hier können Sie die Dateien herunterladen:\n" . self::download_url( $b['download_schluessel'] ) . "\n\n"
+			. "Die Dateien finden Sie auch auf Ihrer persönlichen Bestellseite:\n" . self::bestellung_url( $b['rechnung_schluessel'] ) . "\n\n"
 			. 'Der Link gilt bis ' . self::datum( (int) $b['gueltig_bis'] ) . ". Bitte geben Sie ihn nicht weiter.\n\n"
 			. "Freundliche Grüsse\n{$k['glaeubiger']['name']}\n"
 		);
@@ -457,6 +489,11 @@ final class Sappdose_Kasse {
 	}
 
 	/** Seite mit dem Shortcode, für Kauf- und Download-Seite (Einstellung, sonst Startseite). */
+	/** Persönliche Seite einer Bestellung: Rechnung, Stand, nach der Zahlung die Dateien. */
+	public static function bestellung_url( string $s ): string {
+		return add_query_arg( 'sappdose_bestellt', $s, self::seite_url() );
+	}
+
 	public static function seite_url(): string {
 		$id = (int) get_option( 'sappdose_seite', 0 );
 		return $id && get_permalink( $id ) ? get_permalink( $id ) : home_url( '/' );
@@ -669,18 +706,34 @@ final class Sappdose_Kasse {
 			. '</form></article>';
 	}
 
+	/**
+	 * Persönliche Bestellseite (?sappdose_bestellt=<Rechnungs-Schlüssel>): gleich
+	 * nach der Bestellung Rechnung und Stand; sobald die SAPP die Zahlung
+	 * freigegeben hat, dieselbe Seite mit den Dateien. So kommt der Käufer
+	 * auch ohne Mail an die Monographien.
+	 */
 	private static function danke_seite( string $s, bool $mail_fehlte ): string {
 		$b = 'danke' === $s ? null : self::bestand()->nach_rechnung( $s );
 		if ( ! $b ) {
 			return '<h2>Danke</h2><p>Die Rechnung ist unterwegs.</p>';
 		}
+		$rechnung = '<p><a href="' . esc_url( self::rechnung_url( $b['rechnung_schluessel'] ) ) . '" target="_blank" rel="noopener">QR-Rechnung öffnen (PDF)</a></p>'
+			. '<p>Betrag: ' . esc_html( $b['waehrung'] . ' ' . $b['betrag'] ) . '<br>Referenz: ' . esc_html( $b['referenz'] ) . '</p>';
+		$lesezeichen = '<p class="sappdose-hinweis-box"><strong>Bitte speichern Sie diese Seite als Lesezeichen.</strong> Sie ist nur für Sie bestimmt. '
+			. 'Sobald die Zahlung eingegangen ist, können Sie hier die Dateien herunterladen, auch wenn eine Mail nicht ankommt.</p>';
+		if ( $b['bezahlt'] && $b['download_schluessel'] ) {
+			$g = self::konfig() ? self::gueltige_bestellung( $b['download_schluessel'] ) : 'Die Kasse ist im Moment nicht verfügbar.';
+			if ( is_string( $g ) ) {
+				return '<h2>Ihre Bestellung</h2><p class="sappdose-fehler">' . esc_html( $g ) . '</p>' . $rechnung;
+			}
+			return '<p class="sappdose-ok">Zahlung eingegangen am ' . esc_html( self::datum( (int) $b['bezahlt'] ) ) . '. Vielen Dank!</p>'
+				. self::download_liste( $g[0], $g[1], $b['download_schluessel'] ) . $lesezeichen;
+		}
 		$mail = $mail_fehlte
-			? '<p class="sappdose-fehler">Die Mail an <strong>' . esc_html( $b['email'] ) . '</strong> konnte nicht gesendet werden. Bitte öffnen Sie die Rechnung hier und melden Sie sich bei uns.</p>'
+			? '<p class="sappdose-fehler">Die Mail an <strong>' . esc_html( $b['email'] ) . '</strong> konnte nicht gesendet werden. Bitte öffnen Sie die Rechnung hier.</p>'
 			: '<p>Die Rechnung ist an <strong>' . esc_html( $b['email'] ) . '</strong> unterwegs. Sie können sie auch gleich hier öffnen und mit Ihrer Banking-App bezahlen:</p>';
-		return '<h2>Danke für Ihre Bestellung</h2>' . $mail
-			. '<p><a href="' . esc_url( self::rechnung_url( $b['rechnung_schluessel'] ) ) . '" target="_blank" rel="noopener">QR-Rechnung öffnen (PDF)</a></p>'
-			. '<p>Betrag: ' . esc_html( $b['waehrung'] . ' ' . $b['betrag'] ) . '<br>Referenz: ' . esc_html( $b['referenz'] ) . '</p>'
-			. '<p>Sobald die Zahlung eingegangen ist, erhalten Sie den Link zum Herunterladen per Mail.</p>';
+		return '<h2>Danke für Ihre Bestellung</h2>' . $mail . $rechnung
+			. '<p><strong>Stand: Zahlung ausstehend.</strong></p>' . $lesezeichen;
 	}
 
 	private static function download_seite( string $s ): string {
@@ -690,17 +743,28 @@ final class Sappdose_Kasse {
 			return '<p class="sappdose-fehler">' . esc_html( $g ) . '</p>';
 		}
 		list( $b, $p ) = $g;
+		return self::download_liste( $b, $p, $s );
+	}
+
+	private static function download_liste( array $b, array $p, string $s ): string {
 		$liste = '';
 		foreach ( $p['dateien'] as $i => $d ) {
 			$liste .= '<li><a href="' . esc_url( rest_url( 'sappdose/v1/datei/' . $s . '/' . ( $i + 1 ) ) ) . '">' . self::datei_text( $d ) . '</a></li>';
 		}
 		return '<h2>' . esc_html( $p['titel'] ) . '</h2><p>Guten Tag ' . esc_html( $b['name'] ) . ', hier sind Ihre Dateien:</p><ul class="sappdose-dateiliste">' . $liste
-			. '</ul><p>Der Link gilt bis ' . esc_html( self::datum( (int) $b['gueltig_bis'] ) ) . '.</p>';
+			. '</ul><p>Gültig bis ' . esc_html( self::datum( (int) $b['gueltig_bis'] ) ) . '.</p>';
+	}
+
+	/** Stand einer Datei: zuletzt im Admin gesetzt (Option «sappdose_datei_stand»), sonst aus kasse.json. */
+	public static function stand( array $d ): string {
+		$o = get_option( 'sappdose_datei_stand', array() );
+		return (string) ( is_array( $o ) && isset( $o[ $d['pfad'] ] ) ? $o[ $d['pfad'] ] : ( $d['stand'] ?? '' ) );
 	}
 
 	/** «Acetylsalicylsäure 16.9.2025» (Titel und Stand aus der Konfiguration), sonst der Dateiname. */
 	private static function datei_text( array $d ): string {
 		$t = '' !== ( $d['titel'] ?? '' ) ? $d['titel'] : $d['name'];
+		$d['stand'] = self::stand( $d );
 		return esc_html( $t ) . ( '' !== ( $d['stand'] ?? '' ) ? ' <span class="sappdose-stand-klein">' . esc_html( $d['stand'] ) . '</span>' : '' );
 	}
 
@@ -741,6 +805,29 @@ final class Sappdose_Kasse {
 		add_menu_page( 'SAPPdose Kasse', 'SAPPdose Kasse', 'manage_options', 'sappdose-kasse', array( self::class, 'admin_seite' ), 'dashicons-cart', 58 );
 	}
 
+	/** Tabelle «Monographien aktualisieren» im Admin. */
+	private static function admin_monographien( array $k ): void {
+		echo '<h2>Monographien aktualisieren</h2><p>Neue Fassung als PDF wählen und den Stand eintragen (z.B. «7.2026»). '
+			. 'Die bisherige Datei wird aufbewahrt (Ordner «alt»), die Kasse liefert sofort die neue.</p>';
+		foreach ( $k['produkte'] as $pid => $p ) {
+			if ( empty( $p['wirkstoffe'] ) ) {
+				continue; // altes Einzelprodukt
+			}
+			echo '<details><summary><strong>' . esc_html( $p['titel'] ) . '</strong> (' . count( $p['dateien'] ) . ' Dateien)</summary>'
+				. '<table class="widefat striped" style="max-width:60rem"><thead><tr><th>Monographie</th><th>Stand</th><th>Datei vom</th><th>Neue Fassung</th></tr></thead><tbody>';
+			foreach ( $p['dateien'] as $i => $d ) {
+				$vom = is_file( $d['pfad'] ) ? wp_date( 'j.n.Y', (int) filemtime( $d['pfad'] ) ) : '<span style="color:#b32d2e">fehlt</span>';
+				echo '<tr><td>' . esc_html( '' !== $d['titel'] ? $d['titel'] : $d['name'] ) . '</td><td>' . esc_html( self::stand( $d ) ) . '</td><td>' . wp_kses( $vom, array( 'span' => array( 'style' => array() ) ) ) . '</td><td>'
+					. '<form method="post" enctype="multipart/form-data" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" style="display:flex;gap:.5rem;align-items:center">'
+					. '<input type="hidden" name="action" value="sappdose_hochladen"><input type="hidden" name="produkt" value="' . esc_attr( $pid ) . '"><input type="hidden" name="nr" value="' . (int) $i . '">'
+					. '<input type="file" name="datei" accept="application/pdf"> <input type="text" name="stand" size="8" placeholder="Stand">';
+				wp_nonce_field( 'sappdose_hochladen' );
+				echo '<button type="submit" class="button">Speichern</button></form></td></tr>';
+			}
+			echo '</tbody></table></details>';
+		}
+	}
+
 	public static function admin_freigeben(): void {
 		$id = isset( $_POST['id'] ) ? (int) $_POST['id'] : 0; // phpcs:ignore WordPress.Security.NonceVerification
 		if ( ! current_user_can( 'manage_options' ) ) {
@@ -757,6 +844,70 @@ final class Sappdose_Kasse {
 		exit;
 	}
 
+	/**
+	 * Neue Fassung einer Monographie hochladen (Admin «SAPPdose Kasse»). Die
+	 * bisherige Datei kommt nach «alt/<Name>-<Zeitpunkt>» (nichts wird
+	 * überschrieben), der Stand in die Option «sappdose_datei_stand».
+	 */
+	public static function admin_hochladen(): void {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_die( 'Keine Berechtigung.', 403 );
+		}
+		check_admin_referer( 'sappdose_hochladen' );
+		// phpcs:disable WordPress.Security.NonceVerification
+		$p     = self::grundprodukt( sanitize_key( wp_unslash( (string) ( $_POST['produkt'] ?? '' ) ) ) );
+		$nr    = (int) ( $_POST['nr'] ?? -1 );
+		$stand = trim( sanitize_text_field( wp_unslash( (string) ( $_POST['stand'] ?? '' ) ) ) );
+		$datei = $_FILES['datei'] ?? null; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
+		// phpcs:enable
+		$d       = $p['dateien'][ $nr ] ?? null;
+		$meldung = 'hochgeladen';
+		try {
+			if ( ! $d ) {
+				throw new RuntimeException( 'Diese Datei gibt es nicht.' );
+			}
+			if ( '' !== $stand && ! preg_match( '/^(\d{1,2}\.){1,2}\d{4}$/', $stand ) ) {
+				throw new RuntimeException( 'Stand bitte wie «7.2026» oder «31.7.2026».' );
+			}
+			if ( $datei && UPLOAD_ERR_NO_FILE !== $datei['error'] ) {
+				if ( UPLOAD_ERR_OK !== $datei['error'] || ! is_uploaded_file( $datei['tmp_name'] ) ) {
+					throw new RuntimeException( 'Hochladen fehlgeschlagen (Fehler ' . (int) $datei['error'] . ').' );
+				}
+				if ( $datei['size'] > 50 * 1024 * 1024 ) {
+					throw new RuntimeException( 'Die Datei ist grösser als 50 MB.' );
+				}
+				$kopf = (string) file_get_contents( $datei['tmp_name'], false, null, 0, 5 ); // phpcs:ignore WordPress.WP.AlternativeFunctions
+				if ( str_ends_with( strtolower( $d['pfad'] ), '.pdf' ) && '%PDF-' !== $kopf ) {
+					throw new RuntimeException( 'Das ist keine PDF-Datei.' );
+				}
+				$alt = dirname( $d['pfad'] ) . '/alt';
+				if ( ! is_dir( $alt ) && ! mkdir( $alt, 0755, true ) ) {
+					throw new RuntimeException( 'Ordner für alte Fassungen fehlt.' );
+				}
+				$neu = $d['pfad'] . '.neu';
+				if ( ! move_uploaded_file( $datei['tmp_name'], $neu ) ) {
+					throw new RuntimeException( 'Die Datei konnte nicht gespeichert werden.' );
+				}
+				if ( is_file( $d['pfad'] ) ) {
+					rename( $d['pfad'], $alt . '/' . basename( $d['pfad'] ) . '-' . gmdate( 'Ymd-His' ) );
+				}
+				rename( $neu, $d['pfad'] );
+			} elseif ( '' === $stand ) {
+				throw new RuntimeException( 'Bitte eine Datei wählen oder den Stand ändern.' );
+			}
+			if ( '' !== $stand ) {
+				$o                = get_option( 'sappdose_datei_stand', array() );
+				$o                = is_array( $o ) ? $o : array();
+				$o[ $d['pfad'] ] = $stand;
+				update_option( 'sappdose_datei_stand', $o, false );
+			}
+		} catch ( Throwable $e ) {
+			$meldung = 'upload:' . $e->getMessage();
+		}
+		wp_safe_redirect( add_query_arg( array( 'page' => 'sappdose-kasse', 'meldung' => rawurlencode( $meldung ), 'nr' => $nr ), admin_url( 'admin.php' ) ) );
+		exit;
+	}
+
 	public static function admin_seite(): void {
 		if ( ! current_user_can( 'manage_options' ) ) {
 			return;
@@ -769,7 +920,13 @@ final class Sappdose_Kasse {
 			'mailfehler' => array( 'warning', 'Freigegeben, aber die Mail an den Käufer ging nicht weg. Bitte den Link von Hand schicken oder erneut senden.' ),
 			'fehler'     => array( 'error', 'Freigabe fehlgeschlagen (Einzelheiten im PHP-Fehlerprotokoll).' ),
 		);
-		$m = $meldungen[ sanitize_key( $_GET['meldung'] ?? '' ) ] ?? null;
+		$roh = wp_unslash( (string) ( $_GET['meldung'] ?? '' ) );
+		$m   = $meldungen[ sanitize_key( $roh ) ] ?? null;
+		if ( 'hochgeladen' === $roh ) {
+			$m = array( 'success', 'Gespeichert. Die Kasse liefert ab sofort die neue Fassung.' );
+		} elseif ( str_starts_with( $roh, 'upload:' ) ) {
+			$m = array( 'error', substr( sanitize_text_field( $roh ), 7 ) );
+		}
 		// phpcs:enable
 		if ( $m ) {
 			echo '<div class="notice notice-' . esc_attr( $m[0] ) . '"><p>' . esc_html( $m[1] ) . '</p></div>';
@@ -788,6 +945,7 @@ final class Sappdose_Kasse {
 					. ( $fehlt ? ' <span style="color:#b32d2e">Datei fehlt: ' . esc_html( implode( ', ', array_column( $fehlt, 'pfad' ) ) ) . '</span>' : '' ) . '</li>';
 			}
 			echo '</ul>';
+			self::admin_monographien( $k );
 		}
 		echo '<h2>Bestellungen</h2><p>Zahlung im E-Banking anhand der Referenz prüfen, dann «bezahlt» klicken: der Käufer erhält den Download-Link per Mail.</p>';
 		try {

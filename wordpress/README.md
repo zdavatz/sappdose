@@ -79,7 +79,11 @@ wird ein Produkt «Zugang zu allen SAPP-Monographien» (alle PDFs, ein Jahr).
 2. Bestellung mit eigener SCOR-Referenz (`RF..K00000001`), QR-Rechnung als
    PDF per Mail (`wp_mail`, Absender `absender`, Antworten an `antwort_an`,
    Kopie an `kopie`), Rechnung auch unter
-   `/wp-json/sappdose/v1/rechnung/<64 Hex>`.
+   `/wp-json/sappdose/v1/rechnung/<64 Hex>`. Dazu die persönliche
+   Bestellseite `?sappdose_bestellt=<Rechnungs-Schlüssel>` (Link nach dem
+   Bestellen und in beiden Mails): vor der Zahlung Rechnung und «Zahlung
+   ausstehend», danach dieselbe Seite mit den Dateien. So kommt der Käufer
+   auch an die Monographien, wenn eine Mail hängen bleibt.
 3. Die SAPP prüft den Zahlungseingang im E-Banking und klickt im
    WordPress-Admin unter «SAPPdose Kasse» auf «bezahlt – Link senden».
 4. Der Käufer erhält den Download-Link (`?sappdose_download=<64 Hex>` auf der
@@ -101,7 +105,13 @@ wird ein Produkt «Zugang zu allen SAPP-Monographien» (alle PDFs, ein Jahr).
 - Produkt: `preis` («50.00», für die Rechnung), `zeitraum` («für ein
   Jahr», nur Anzeige: «CHF 50.– für ein Jahr»), `gueltig_tage`; je Datei
   `name` (Download), `pfad`, `titel` und `stand` (Anzeige, «Paracetamol
-  29.12.2025»).
+  29.12.2025»), optional `auch` (Verweis: Codein mit `"auch": ["Morphin"]`
+  zeigt unter Morphin «Morphin wird in der SAPP-Monographie Codein
+  behandelt»).
+- Monographien aktualisieren: im Admin «SAPPdose Kasse» je Monographie ein
+  Upload (nur PDF, höchstens 50 MB) und der Stand («7.2026»). Die bisherige
+  Datei kommt nach `alt/<Name>-<Zeitpunkt>`, der Stand in die Option
+  `sappdose_datei_stand` (geht dem `stand` aus `kasse.json` vor).
 - Positionen (`positionen`, Kästchen beim Kauf, frei kombinierbar, mindestens
   eine): z.B. «1 Person» CHF 50.–, «Institution (Webzugang)» CHF 400.–,
   «Daten als SQLite-Datenbank» CHF 1000.–, je für ein Jahr. `monographien`:

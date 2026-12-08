@@ -74,7 +74,7 @@ im Plugin.
   SAPP («SAPPMonographien», 45 PDFs, 39 identisch) Clarithromycin, Fentanyl,
   Ibuprofen, Metoprolol, Omeprazol und die neuere Mefenaminsäure
   («<Name>-SAPP.pdf», Stand aus «letztes Update» der XLSX). Erythromycin:
-  Stand 7.2026 (laut SAPP). Es fehlt nur Morphin. Zuordnung über «Monographielink» der XLSX
+  Stand 7.2026 (laut SAPP). Morphin: keine eigene Monographie, verweist auf Codein. Zuordnung über «Monographielink» der XLSX
   (39), Baldrian und Metformin über den Namen; Hämorrhoiden/Obstipation und
   Schwangerschaftsübelkeit sind Themen-Monographien ohne Wirkstoff (nicht auf
   SWITCHdrive, ebenso Valproinsäure). Der öffentliche Mediathek-Anhang (ID 1047) ist gelöscht. Die
@@ -92,9 +92,18 @@ im Plugin.
   hängt über `the_content` einen Kasten «SAPP-Monographie …» mit Link zur
   Kaufseite an (`Sappdose_Kasse::beitrag_kasten`, Zuordnung Titel ↔
   Wirkstoff/Dateiname über die ersten 6 Buchstaben); 45 Beiträge haben ihn
-  (nur Morphin nicht).
+  (Morphin über den Verweis auf Codein).
   Die Kaufseite ist `sappdose_seite` (heute die passwortgeschützte Testseite).
   Jetpack «Teilen» (sharedaddy) und «Likes» sind seit 07.12.2026 aus.
+- Plugin 0.4.0 (08.12.2026), auf Wunsch der SAPP: persönliche
+  Bestellseite (`?sappdose_bestellt=…`), weil Mails an zueripharm.ch/usz.ch
+  stark verspätet ankommen (Test der SAPP mit usz.ch kam am 07.12.2026 doch
+  an, Bestellung 3, von ihr selbst freigegeben); Upload neuer Fassungen der
+  Monographien im Admin (alte nach `.sappdose/pdf/alt/`, Stand in Option
+  `sappdose_datei_stand`); Morphin verweist auf Codein (`auch` in
+  `kasse.json`), jetzt 46 von 46 Beiträgen mit Kasten. Valproinsäure bleibt
+  (von der SAPP bestätigt). SQLite-Position bleibt vorerst sichtbar (SAPP
+  überlegt, sie auszublenden).
 - Footer (Elementor-Vorlage 139, Widget 072b369): «ywesee» verlinkt
   ywesee.com (neuer Tab); alter Stand in `.sappdose/footer139_elementor_vorher.json`.
 - Kasse: Kauf-Knopf und Formular nur auf der Seite `sappdose_seite`

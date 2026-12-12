@@ -1,8 +1,8 @@
 # WordPress-Plugin SAPPdose
 
 Zeigt die Daten aus `sappdose.sqlite` auf sappdose.ch. Das Plugin liest die
-Datei nur (PHP `pdo_sqlite`, FTS5), es gibt keinen Upload und keinen Import
-auf der Webseite.
+Datei nur (PHP `pdo_sqlite`, FTS5); für die Datenbank gibt es keinen Upload
+und keinen Import auf der Webseite.
 
 ## Einbinden
 
@@ -21,7 +21,8 @@ auf einer Seite den Shortcode `[sappdose]` einsetzen (Elementor: Widget
   (max. Tagesdosis)» (1.–3. Trimenon, Stillzeit, peripartal, ohne
   Zebrastreifen des Themes), Kasten «SAPP-Monographie» mit Link zur
   Kaufseite und Stand der Empfehlung
-- Empfehlung «keine» erscheint nicht (kein Kasten); «-» wie leere Zelle («–»)
+- Empfehlung «keine» erscheint nicht (kein Kasten); leere Zellen
+  bleiben leer, «-» in der XLSX erscheint als «–»
 - unbekannter Wirkstoff: HTTP 404
 - auf dem Handy die Tabelle als Karten
 
@@ -74,9 +75,6 @@ Datei gelesen wird).
   Bei neuem Text `FASSUNG` in `assets/sappdose.js` erhöhen, dann wird wieder
   gefragt. Das ist ein Hinweis, kein Zugriffsschutz: ohne JavaScript und
   über REST sind die Daten sichtbar.
-
-Leere Felder der XLSX bleiben in der Dosierungstabelle leer; «–» erscheint
-nur, wo die SAPP «-» einträgt.
 
 ## Kasse (Zugang zu den Monographien gegen QR-Rechnung)
 

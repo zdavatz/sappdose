@@ -9,7 +9,7 @@ auf WordPress.com (mit Hosting-Funktionen: Plugins, SFTP). Bezahlung der
 Monographien (Paywall) wie rustpay (github.com/zdavatz/rustpay), aber in PHP
 im Plugin.
 
-## Betrieb (Stand 12.12.2026)
+## Betrieb (Stand 13.12.2026)
 
 - Datenfluss: SAPP schickt XLSX an ywesee → aus jeder neuen XLSX eine neue
   `sappdose.sqlite` → ywesee lädt sie per SSH/SFTP auf sappdose.ch. Kein
@@ -60,13 +60,14 @@ im Plugin.
   `/srv/htdocs/.sappdose/kasse.json`: Beispiel-IBAN «TEST Muster AG»,
   Absender `wordpress@sappdose.ch`, keine Kopie an die SAPP. Ganzer Ablauf
   am 06.12.2026 live getestet (Bestellung 1 mit dem damaligen ASS-Produkt,
-  Mails an zdavatz@ywesee.com kamen an, Download = Original-PDF). Der
-  Admin-Knopf ist nur per wp-cli (`Sappdose_Kasse::freigeben`) geprüft.
+  Mails an zdavatz@ywesee.com kamen an, Download = Original-PDF). Den
+  Admin-Knopf «bezahlt» hat die SAPP selbst benutzt (Bestellungen 3 und 4).
   Mails: Absender `SAPPdose <wordpress@sappdose.ch>`, `antwort_an`
   info@sappinfo.ch (Reply-To; von der SAPP am 07.12.2026 bestätigt;
   sappinfo.ch-SPF erlaubt nur Hostpoint). SPF, DKIM (wpcloud1) und DMARC
-  von sappdose.ch bestehen bei Gmail; zueripharm.ch hält die Mails trotzdem
-  in einer Quarantäne zurück (IT der SAPP muss freischalten).
+  von sappdose.ch bestehen bei Gmail; an
+  zueripharm.ch kamen sie trotzdem nicht an, an usz.ch verspätet (vermutlich
+  deren Mailfilter). Darum die persönliche Bestellseite.
 - Monographien (07.12.2026): 48 Monographien liegen geschützt in
   `/srv/htdocs/.sappdose/pdf/`: 42 von sappinfo.ch (jeweils neueste Fassung
   «<Name>-SAPP-finalN-<Datum>.pdf»), dazu von der SWITCHdrive-Freigabe der
@@ -82,7 +83,8 @@ im Plugin.
 - Test-Kasse: ein Produkt `monographien` «Zugang zu allen SAPP-Monographien»
   (48 PDFs, 47 Wirkstoffe, Testkonto, 365 Tage) mit drei kombinierbaren
   Positionen: 1 Person CHF 50.–, Institution (Webzugang) CHF 400.–,
-  SQLite-Datenbank CHF 1000.– (je pro Jahr). «Institution» liefert vorerst
+  SQLite-Datenbank CHF 1000.– (je pro Jahr); angeboten wird seit 12.12.2026 nur «1 Person»,
+  die anderen sind `verborgen`. «Institution» liefert vorerst
   denselben Download-Link wie «1 Person»; Webzugang mit Anmeldung fehlt noch;
   das alte Produkt
   `acetylsalicylsaeure` bleibt ohne Wirkstoffe für die Bestellungen 1 und 2.
@@ -90,7 +92,7 @@ im Plugin.
 - Beiträge (z.B. `/2024/11/03/aciclovir/`, 46 Stück, Elementor): Das Plugin
   hängt über `the_content` einen Kasten «SAPP-Monographie …» mit Link zur
   Kaufseite an (`Sappdose_Kasse::beitrag_kasten`, Zuordnung Titel ↔
-  Wirkstoff/Dateiname über die ersten 6 Buchstaben); 45 Beiträge haben ihn
+  Wirkstoff/Dateiname über die ersten 6 Buchstaben); alle 46 Beiträge haben ihn
   (Morphin über den Verweis auf Codein).
   Die Kaufseite ist `sappdose_seite` (heute die passwortgeschützte Testseite).
   Jetpack «Teilen» (sharedaddy) und «Likes» sind seit 07.12.2026 aus.
@@ -111,8 +113,8 @@ im Plugin.
   SAPP bearbeitet die Startseite: immer vom aktuellen Stand ausgehen.
 - Plugin 0.6.0 (12.12.2026, live): Rechnungskopf (A4 mit Logo und Text) und
   Erinnerungen vor Ablauf, beides im Admin «SAPPdose Kasse» einstellbar
-  (Option `sappdose_kasse_einstellungen`). Logo und Text fehlen noch (kommen
-  von der SAPP), Erinnerungen sind aus, bis die SAPP zustimmt. Erneuerung
+  (Option `sappdose_kasse_einstellungen`). Logo und Text trägt die SAPP selbst
+  ein, die Erinnerungen schaltet sie selbst ein (Mail vom 13.12.2026). Erneuerung
   schliesst an die laufende Laufzeit an, «Link erneut senden» verlängert
   nicht mehr. `DISABLE_WP_CRON` ist auf WordPress.com gesetzt, Cron ruft der
   Hoster auf; ein echter Versand ist noch nicht geprüft, ebenso das
@@ -120,17 +122,14 @@ im Plugin.
 - Entscheide der SAPP (12.12.2026): SQLite und Institution vorerst
   ausgeblendet, Institution = 10 Personen; Aufschalten der Kasse, sobald die
   Startseite stimmt, weiter mit «Entwurf»; finale Datenbank im Januar 2027.
-- Offen (12.12.2026): Import der rund 250 Mitglieder aus einer Liste (Zugang
-  sofort oder nach Zahlung? Startdatum? Preis?), Logo und Text für die
-  QR-Rechnung, Erinnerung 30 und 7 Tage vor Ablauf einverstanden?, Hinweis
+- Offen (13.12.2026): Import der rund 250 Mitglieder aus einer Liste (Zugang
+  sofort oder nach Zahlung? Startdatum? Preis?), OK zur Startseite, Hinweis
   «Entwurf» auch auf dem Handy und über der Suche. Mitgliederliste nie ins
   Repository.
 - Footer (Elementor-Vorlage 139, Widget 072b369): «ywesee» verlinkt
   ywesee.com (neuer Tab); alter Stand in `.sappdose/footer139_elementor_vorher.json`.
 - Kasse: Kauf-Knopf und Formular nur auf der Seite `sappdose_seite`
-  (heute 1048, Testseite). Die Testbestellung der SAPP wurde freigegeben,
-  aber deren Mails kamen bei der SAPP nicht an (auch WordPress-
-  Passwort-Mails nicht): Zustellung klären.
+  (heute 1048, Testseite).
 - Bezahlung mit QR-Rechnung im Namen der SAPP (Ablauf wie rustpay). Zahlungen gibt
   immer die SAPP frei. TWINT nur, wenn die SAPP sich selbst bei TWINT als
   Geschäftskunde anmeldet.

@@ -46,8 +46,8 @@ Die Datenbank entsteht bei ywesee, nicht auf der Webseite:
 3. ywesee lädt `sappdose.sqlite` per SSH/SFTP direkt auf sappdose.ch
    (WordPress.com, Host `ssh.wp.com`); sie ersetzt die bisherige.
 4. Das WordPress-Plugin liest die SQLite-Datei nur, über PHP `pdo_sqlite`.
-   Auf sappdose.ch geprüft: PHP 8.3, SQLite 3.46.1 mit FTS5. Auf der
-   Webseite gibt es weder Upload noch Import.
+   Auf sappdose.ch geprüft: PHP 8.3, SQLite 3.46.1 mit FTS5. Für die
+   Datenbank gibt es auf der Webseite weder Upload noch Import.
 
 ## WordPress-Plugin
 
@@ -57,15 +57,20 @@ Dosierungstabelle und Link zu den Präparaten in AmiKo. Öffentlich auf
 https://sappdose.ch/wirkstoffdosierungen/. Vor der Suche und auf der
 Startseite (`[sappdose_disclaimer]`) steht ein Disclaimer zum Ankreuzen.
 Dazu die Kasse gegen Schweizer QR-Rechnung (Ablauf wie
-[rustpay](https://github.com/zdavatz/rustpay), in PHP), mit kombinierbaren
-Positionen: Zugang zu allen SAPP-Monographien für 1 Person oder eine
-Institution, Daten als SQLite-Datenbank. Unter den Wirkstoff-Beiträgen ein
-Kasten mit Link zur Kaufseite. Nach der Bestellung eine persönliche
-Bestellseite (Rechnung, Stand, nach der Zahlung die Dateien, auch ohne
-Mail). Rechnung auf A4 mit Logo und Text der SAPP, Erinnerungen vor Ablauf
-des Zugangs (beides im WordPress-Admin einstellbar). Die SAPP gibt Zahlungen frei und lädt neue Fassungen der
-Monographien selbst im WordPress-Admin hoch. Tests
-mit `php wordpress/tests/kasse-test.php`.
+[rustpay](https://github.com/zdavatz/rustpay), in PHP): Zugang zu allen
+SAPP-Monographien für 1 Person und ein Jahr. Die Positionen «Institution»
+und «SQLite-Datenbank» sind eingebaut, aber vorerst ausgeblendet. Unter den
+Wirkstoff-Beiträgen steht ein Kasten mit Link zur Kaufseite. Die Kasse läuft
+noch als Test auf einer passwortgeschützten Seite.
+
+- Nach der Bestellung eine persönliche Bestellseite: Rechnung, Stand, nach
+  der Zahlung die Dateien, auch ohne Mail
+- Rechnung auf A4 mit Logo und Text der SAPP
+- Erinnerungen vor Ablauf des Zugangs
+- Im WordPress-Admin gibt die SAPP Zahlungen frei, lädt neue Fassungen der
+  Monographien hoch und stellt Rechnung und Erinnerungen ein
+
+Tests: `php wordpress/tests/kasse-test.php`.
 
 ## md2pdf
 

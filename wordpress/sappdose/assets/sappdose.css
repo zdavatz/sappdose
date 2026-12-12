@@ -82,3 +82,11 @@
 	.sappdose-tabelle td::before { content: attr(data-label); font-weight: 600; opacity: .7; }
 	.sappdose-feld, .sappdose-zeile { flex-direction: column; gap: 0; align-items: stretch; }
 }
+
+/* Disclaimer (Startseite und vor der Suche) */
+.sappdose-disclaimer { max-width: 56rem; margin: 0 auto 1.5rem; padding: 1.25rem 1.5rem; border: 1px solid var(--sappdose-linie); }
+.sappdose-disclaimer h2 { margin-top: 0; font-size: 1.4rem; }
+.sappdose-zustimmen label { display: flex; gap: .6rem; align-items: flex-start; font-weight: 600; cursor: pointer; }
+.sappdose-zustimmen input { flex: 0 0 auto; width: 1.2rem; height: 1.2rem; margin-top: .15rem; }
+.sappdose-zur-suche a { display: inline-block; padding: .6rem 1.2rem; background: #38569f; color: #fff; text-decoration: none; }
+.sappdose-disclaimer[hidden], .sappdose-inhalt[hidden], .sappdose-zur-suche[hidden] { display: none; }

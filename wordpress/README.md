@@ -62,6 +62,22 @@ Datei gelesen wird).
   rohen Monographie-Links der XLSX anzeigen. Aus, solange die Monographien
   nur über die Kasse erhältlich sind.
 
+## Disclaimer
+
+- `[sappdose_disclaimer ziel="/wirkstoffdosierungen/"]` (Startseite): Text der
+  SAPP mit Kästchen; erst nach dem Ankreuzen erscheint der Link «Zur
+  Wirkstoffsuche».
+- `[sappdose]` zeigt denselben Disclaimer vor der Suche und den
+  Wirkstoffseiten, solange nicht zugestimmt ist. Kauf- und Bestellseiten
+  sind nicht betroffen.
+- Die Zustimmung steht im Browser (`localStorage`, `sappdose_disclaimer`).
+  Bei neuem Text `FASSUNG` in `assets/sappdose.js` erhöhen, dann wird wieder
+  gefragt. Das ist ein Hinweis, kein Zugriffsschutz: ohne JavaScript und
+  über REST sind die Daten sichtbar.
+
+Leere Felder der XLSX bleiben in der Dosierungstabelle leer; «–» erscheint
+nur, wo die SAPP «-» einträgt.
+
 ## Kasse (Zugang zu den Monographien gegen QR-Rechnung)
 
 Wie [rustpay](https://github.com/zdavatz/rustpay), aber in PHP im Plugin, weil
@@ -119,7 +135,9 @@ wird ein Produkt «Zugang zu allen SAPP-Monographien» (alle PDFs, ein Jahr).
   `dateien` (die SQLite-Position liefert die aktuelle `sappdose.sqlite`).
   Die Bestellung speichert einen Code wie `monographien+person+sqlite`;
   Titel, Betrag und Dateien setzt `Sappdose_Kasse::produkt()` daraus
-  zusammen.
+  zusammen. `"verborgen": true` nimmt eine Position aus dem Angebot,
+  bestehende Bestellungen gelten weiter. Bleibt nur eine übrig, steht sie
+  ohne Kästchen da.
 - Gegen Missbrauch: Feld-Falle für Roboter, höchstens 5 Bestellungen je
   Mailadresse und Stunde. Freigabe nur für Admins, mit Nonce.
 

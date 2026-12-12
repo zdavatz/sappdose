@@ -175,6 +175,7 @@ final class Sappdose_Kasse {
 					throw new InvalidArgumentException( "Produkt $id, $oid: titel und preis wie «50.00»" );
 				}
 				$o['monographien'] = ! empty( $o['monographien'] );
+				$o['verborgen']    = ! empty( $o['verborgen'] ); // nicht anbieten, bestehende Bestellungen gelten weiter
 				$o['dateien']      = empty( $o['dateien'] ) ? array() : $dateien_von( $o['dateien'], "Produkt $id, $oid" );
 				if ( ! $o['monographien'] && ! $o['dateien'] ) {
 					throw new InvalidArgumentException( "Produkt $id, $oid: weder monographien noch dateien" );
@@ -238,6 +239,11 @@ final class Sappdose_Kasse {
 	/** Grundprodukt so, wie es in der Konfiguration steht (für die Kaufseite). */
 	public static function grundprodukt( string $id ): ?array {
 		return self::konfig()['produkte'][ $id ] ?? null;
+	}
+
+	/** Positionen, die zum Kauf angeboten werden (ohne «verborgen»: true). */
+	private static function angebot( array $p ): array {
+		return array_filter( $p['positionen'] ?? array(), static fn( $o ) => empty( $o['verborgen'] ) );
 	}
 
 	/** Produkte zu einem Wirkstoff (Liste «wirkstoffe» im Produkt, Gross/klein egal). */
@@ -622,6 +628,9 @@ final class Sappdose_Kasse {
 			if ( ! empty( self::grundprodukt( $code )['positionen'] ) && ! $pos ) {
 				throw new InvalidArgumentException( 'Bitte mindestens eine Option ankreuzen.' );
 			}
+			if ( array_diff( $pos, array_keys( self::angebot( self::grundprodukt( $code ) ?? array() ) ) ) ) {
+				throw new InvalidArgumentException( 'Diese Option wird im Moment nicht angeboten.' );
+			}
 			$code .= $pos ? '+' . implode( '+', $pos ) : '';
 			$r     = self::bestellen( $code, $f( 'name' ), $f( 'email' ), $f( 'webseite' ) );
 		} catch ( InvalidArgumentException $e ) {
@@ -674,11 +683,16 @@ final class Sappdose_Kasse {
 		}
 		// Ohne Formular-Rückgabe ist die erste Position angekreuzt.
 		// phpcs:ignore WordPress.Security.NonceVerification
-		$angekreuzt = isset( $_POST['sappdose_kaufen'] ) ? array_map( 'sanitize_key', array_map( 'strval', (array) wp_unslash( $_POST['position'] ?? array() ) ) ) : array( (string) array_key_first( $p['positionen'] ?? array() ) );
+		$angekreuzt = isset( $_POST['sappdose_kaufen'] ) ? array_map( 'sanitize_key', array_map( 'strval', (array) wp_unslash( $_POST['position'] ?? array() ) ) ) : array( (string) array_key_first( self::angebot( $p ) ) );
 		$optionen   = '';
-		if ( ! empty( $p['positionen'] ) ) {
+		$angebot    = self::angebot( $p );
+		if ( 1 === count( $angebot ) ) {
+			// Nur eine Position: nichts anzukreuzen.
+			$o         = reset( $angebot );
+			$optionen .= '<input type="hidden" name="position[]" value="' . esc_attr( $o['id'] ) . '"><p><strong>' . esc_html( $o['titel'] . ': ' . self::preis( array_merge( $p, $o ) ) ) . '</strong></p>';
+		} elseif ( $angebot ) {
 			$optionen .= '<fieldset class="sappdose-optionen"><legend>Bitte wählen (auch mehrere)</legend>';
-			foreach ( $p['positionen'] as $o ) {
+			foreach ( $angebot as $o ) {
 				$optionen .= '<label><input type="checkbox" name="position[]" value="' . esc_attr( $o['id'] ) . '"' . ( in_array( $o['id'], $angekreuzt, true ) ? ' checked' : '' ) . '> '
 					. esc_html( $o['titel'] ) . ' <span class="sappdose-neben-inline">' . esc_html( self::preis( array_merge( $p, $o ) ) ) . '</span></label>';
 			}

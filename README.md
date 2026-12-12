@@ -54,7 +54,8 @@ Die Datenbank entsteht bei ywesee, nicht auf der Webseite:
 Im Ordner `wordpress/sappdose/`, Beschreibung in [wordpress/README.md](wordpress/README.md).
 Shortcode `[sappdose]`: Suche mit Vorschlägen und Wirkstoffseite mit
 Dosierungstabelle und Link zu den Präparaten in AmiKo. Öffentlich auf
-https://sappdose.ch/wirkstoffdosierungen/.
+https://sappdose.ch/wirkstoffdosierungen/. Vor der Suche und auf der
+Startseite (`[sappdose_disclaimer]`) steht ein Disclaimer zum Ankreuzen.
 Dazu die Kasse gegen Schweizer QR-Rechnung (Ablauf wie
 [rustpay](https://github.com/zdavatz/rustpay), in PHP), mit kombinierbaren
 Positionen: Zugang zu allen SAPP-Monographien für 1 Person oder eine

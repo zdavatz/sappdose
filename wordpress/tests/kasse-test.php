@@ -223,6 +223,15 @@ $GLOBALS['seite_id'] = 0;
 $rp = Sappdose_Kasse::bestellen( 'monographien+person+sqlite', 'Institut X', 'x@example.org' );
 pruefe( '1050.00' === $rp['bestellung']['betrag'] && 'monographien+person+sqlite' === $rp['bestellung']['produkt'], 'Bestellung mit zwei Positionen: Betrag und Code' );
 
+// ----------------------------------------------------- Verborgene Positionen
+$verb = json_decode( json_encode( Sappdose_Kasse::grundprodukt( 'monographien' ) ), true );
+foreach ( $verb['positionen'] as $i => $o ) {
+	$verb['positionen'][ $i ]['verborgen'] = 'person' !== $o['id'];
+}
+$ref  = new ReflectionMethod( 'Sappdose_Kasse', 'angebot' );
+$ref->setAccessible( true );
+pruefe( array( 'person' ) === array_keys( $ref->invoke( null, $verb ) ), 'verborgene Positionen nicht im Angebot' );
+
 // ----------------------------------------------------- Persönliche Bestellseite
 $bp   = $rp['bestellung'];
 $mail = end( $post );

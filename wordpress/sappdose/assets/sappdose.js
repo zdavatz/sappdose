@@ -1,3 +1,35 @@
+/* SAPPdose: Disclaimer. Erst nach dem Ankreuzen erscheint der Link zur Suche
+   (Startseite) bzw. die Suche. Zustimmung in localStorage; neuer Text: neue
+   Nummer, dann wird wieder gefragt. */
+(function () {
+	'use strict';
+	var SCHLUESSEL = 'sappdose_disclaimer';
+	var FASSUNG = '1';
+	function gemerkt() {
+		try { return window.localStorage.getItem(SCHLUESSEL) === FASSUNG; } catch (e) { return false; }
+	}
+	function merken(ja) {
+		try {
+			if (ja) { window.localStorage.setItem(SCHLUESSEL, FASSUNG); } else { window.localStorage.removeItem(SCHLUESSEL); }
+		} catch (e) {}
+	}
+	document.querySelectorAll('.sappdose-disclaimer').forEach(function (box) {
+		var kasten = box.querySelector('input[type=checkbox]');
+		var link = box.querySelector('.sappdose-zur-suche');
+		var inhalt = box.hasAttribute('data-vor-suche') ? box.parentNode.querySelector('.sappdose-inhalt') : null;
+		function zeigen(ja) {
+			kasten.checked = ja;
+			if (link) { link.hidden = !ja; }
+			if (inhalt) { inhalt.hidden = !ja; box.hidden = ja; }
+		}
+		kasten.addEventListener('change', function () {
+			merken(kasten.checked);
+			zeigen(kasten.checked);
+		});
+		zeigen(gemerkt());
+	});
+})();
+
 /* SAPPdose: Suchvorschläge während der Eingabe (ab 2 Zeichen). */
 (function () {
 	'use strict';

@@ -9,7 +9,7 @@ auf WordPress.com (mit Hosting-Funktionen: Plugins, SFTP). Bezahlung der
 Monographien (Paywall) wie rustpay (github.com/zdavatz/rustpay), aber in PHP
 im Plugin.
 
-## Betrieb (Stand 07.12.2026)
+## Betrieb (Stand 12.12.2026)
 
 - Datenfluss: SAPP schickt XLSX an ywesee → aus jeder neuen XLSX eine neue
   `sappdose.sqlite` → ywesee lädt sie per SSH/SFTP auf sappdose.ch. Kein
@@ -33,7 +33,7 @@ im Plugin.
 - Öffentlich seit 06.12.2026: `[sappdose]` auf «Arzneimittelwirkstoffe»
   (ID 173, `/wirkstoffdosierungen/`, Elementor: HTML-Widget 2325968 statt
   Ivory-Search; alter `_elementor_data` in `.sappdose/seite173_elementor_vorher.json`).
-  Plugin 0.3.6, Datenbank aus der XLSX vom 05.12.2026 (266 Einträge).
+  Datenbank aus der XLSX vom 05.12.2026 (266 Einträge).
 - Fachinformation: eingebaut ist Variante 1, Link je ATC-Code auf
   `https://amiko.oddb.org/?atc_query=<ATC>`. Später, sobald die SAPP die
   Spalte «Swissmedic-Nr.» ergänzt: Direktlink
@@ -47,8 +47,7 @@ im Plugin.
   Adresse hat die SAPP per Mail geschickt (nicht ins Repository, gehören
   nur in `.sappdose/kasse.json`).
 - Preise: Zugang zu allen Monographien, 1 Person CHF 50 pro Jahr,
-  Institution (mehrere Lizenzen) CHF 400 (offen: Anmeldung, Anzahl Personen
-  je Institution); SQLite-Datenbank CHF 1000 pro Jahr (Zustimmung der SAPP
+  Institution (10 Personen) CHF 400 (offen: Anmeldung); SQLite-Datenbank CHF 1000 pro Jahr (Zustimmung der SAPP
   offen). Die SAPP entfernt die Dateien von sappinfo.ch, sobald alles auf
   sappdose.ch läuft.
 - 30.11.2026: Vorschlag (PDF) an die SAPP gesendet, danach der öffentliche
@@ -102,8 +101,22 @@ im Plugin.
   Monographien im Admin (alte nach `.sappdose/pdf/alt/`, Stand in Option
   `sappdose_datei_stand`); Morphin verweist auf Codein (`auch` in
   `kasse.json`), jetzt 46 von 46 Beiträgen mit Kasten. Valproinsäure bleibt
-  (von der SAPP bestätigt). SQLite-Position bleibt vorerst sichtbar (SAPP
-  überlegt, sie auszublenden).
+  (von der SAPP bestätigt). Upload im Admin von der SAPP am 12.12.2026
+  erfolgreich getestet (Aciclovir).
+- Plugin 0.5.0 (12.12.2026, live): Disclaimer der SAPP auf der Startseite
+  (ID 11, Elementor-Widget edb8235, jetzt Shortcode `[sappdose_disclaimer]`
+  statt Knopf; vorher: `.sappdose/seite11_elementor_vorher.json`) und vor der
+  Suche; leere Felder bleiben leer; Positionen «Institution» und «SQLite»
+  mit `verborgen` ausgeblendet (vorher: `kasse.json.vor-0.5.0`). Auch die
+  SAPP bearbeitet die Startseite: immer vom aktuellen Stand ausgehen.
+- Entscheide der SAPP (12.12.2026): SQLite und Institution vorerst
+  ausgeblendet, Institution = 10 Personen; Aufschalten der Kasse, sobald die
+  Startseite stimmt, weiter mit «Entwurf»; finale Datenbank im Januar 2027.
+- Offen (12.12.2026): Import der rund 250 Mitglieder aus einer Liste (Zugang
+  sofort oder nach Zahlung? Startdatum? Preis?), Logo und Text auf der
+  QR-Rechnung, Erinnerung vor Ablauf (Vorschlag 30 und 7 Tage), Hinweis
+  «Entwurf» auch auf dem Handy und über der Suche. Mitgliederliste nie ins
+  Repository.
 - Footer (Elementor-Vorlage 139, Widget 072b369): «ywesee» verlinkt
   ywesee.com (neuer Tab); alter Stand in `.sappdose/footer139_elementor_vorher.json`.
 - Kasse: Kauf-Knopf und Formular nur auf der Seite `sappdose_seite`

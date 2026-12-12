@@ -48,6 +48,7 @@ final class Sappdose_Plugin {
 
 	public static function init(): void {
 		add_shortcode( 'sappdose', array( self::class, 'shortcode' ) );
+		add_shortcode( 'sappdose_disclaimer', array( self::class, 'disclaimer_shortcode' ) );
 		$url = plugins_url( 'assets/', self::$datei );
 		wp_register_style( 'sappdose', $url . 'sappdose.css', array(), SAPPDOSE_VERSION );
 		wp_register_script( 'sappdose', $url . 'sappdose.js', array(), SAPPDOSE_VERSION, true );
@@ -193,7 +194,34 @@ final class Sappdose_Plugin {
 		} catch ( Throwable $e ) {
 			$html = '<div class="sappdose-fehler">' . esc_html( current_user_can( 'manage_options' ) ? $e->getMessage() : 'Fehler beim Lesen der Datenbank.' ) . '</div>';
 		}
-		return '<div class="sappdose">' . $html . self::datenstand( $db ) . '</div>';
+		// Ohne Zustimmung zum Disclaimer bleibt die Suche verborgen (sappdose.js).
+		return '<div class="sappdose">' . self::disclaimer( '' )
+			. '<div class="sappdose-inhalt" hidden>' . $html . self::datenstand( $db ) . '</div>'
+			. '<noscript><style>.sappdose-inhalt[hidden]{display:block!important}.sappdose-zustimmen{display:none}</style></noscript></div>';
+	}
+
+	/** [sappdose_disclaimer ziel="/wirkstoffdosierungen/"]: Disclaimer für die Startseite. */
+	public static function disclaimer_shortcode( $atts = array() ): string {
+		wp_enqueue_style( 'sappdose' );
+		wp_enqueue_script( 'sappdose' );
+		$a = shortcode_atts( array( 'ziel' => '/wirkstoffdosierungen/' ), (array) $atts );
+		return '<div class="sappdose">' . self::disclaimer( home_url( $a['ziel'] ) ) . '</div>';
+	}
+
+	/**
+	 * Disclaimer der SAPP (Text vom 12.12.2026) mit Kästchen. Mit $ziel (Start-
+	 * seite) erscheint nach dem Ankreuzen der Link zur Suche, ohne $ziel (vor
+	 * der Suche) die Suche selbst. Die Zustimmung merkt sich der Browser.
+	 */
+	private static function disclaimer( string $ziel ): string {
+		return '<section class="sappdose-disclaimer"' . ( '' === $ziel ? ' data-vor-suche' : '' ) . '>'
+			. '<h2>SAPPdose – Arzneimittel in Schwangerschaft und Stillzeit</h2>'
+			. '<p>Die Applikation dient Gesundheitsfachpersonen als Entscheidungsunterstützung bei Fragestellungen zur Anwendung von Arzneimitteln während Schwangerschaft, peripartal und während der Stillzeit.</p>'
+			. '<p>Die Basis dieser Angaben ist die Publikation von L Schenkel et al. 2022 (DOI: <a href="https://doi.org/10.1055/a-1520-5233" target="_blank" rel="noopener">10.1055/a-1520-5233</a>), ergänzt mit den Angaben der SAPP-Monographien und klinischem Wissen ausgewiesener Fachexpert:innen.</p>'
+			. '<p>Die SAPP lehnt jegliche Haftung bzgl. SAPPdose ab. Die Verantwortung liegt beim Nutzer.</p>'
+			. '<p class="sappdose-zustimmen"><label><input type="checkbox" autocomplete="off"> Ich bin mit den oben genannten Bestimmungen einverstanden.</label></p>'
+			. ( '' !== $ziel ? '<p class="sappdose-zur-suche" hidden><a href="' . esc_url( $ziel ) . '">Zur Wirkstoffsuche</a></p><noscript><p><a href="' . esc_url( $ziel ) . '">Zur Wirkstoffsuche</a></p></noscript>' : '' )
+			. '</section>';
 	}
 
 	private static function suchformular( string $q, string $basis ): string {
@@ -290,8 +318,9 @@ final class Sappdose_Plugin {
 			$offen = ! empty( $z['offene_punkte'] );
 			$html .= '<tr' . ( $offen ? ' class="sappdose-offen"' : '' ) . '>';
 			foreach ( $spalten as $f => $titel ) {
+				// Leer in der XLSX bleibt leer; «–» nur, wo die SAPP «-» schreibt.
 				$wert  = self::text( $z[ $f ] );
-				$html .= '<td data-label="' . esc_attr( $titel ) . '">' . ( '' === $wert || '-' === $wert || '–' === $wert ? '–' : nl2br( esc_html( $wert ) ) );
+				$html .= '<td data-label="' . esc_attr( $titel ) . '">' . ( '-' === $wert ? '–' : nl2br( esc_html( $wert ) ) );
 				if ( $offen && 'indikation' === $f ) {
 					$html .= ' <span class="sappdose-badge">in Klärung</span>';
 				}

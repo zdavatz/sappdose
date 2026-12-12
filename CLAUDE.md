@@ -109,12 +109,20 @@ im Plugin.
   Suche; leere Felder bleiben leer; Positionen «Institution» und «SQLite»
   mit `verborgen` ausgeblendet (vorher: `kasse.json.vor-0.5.0`). Auch die
   SAPP bearbeitet die Startseite: immer vom aktuellen Stand ausgehen.
+- Plugin 0.6.0 (12.12.2026, live): Rechnungskopf (A4 mit Logo und Text) und
+  Erinnerungen vor Ablauf, beides im Admin «SAPPdose Kasse» einstellbar
+  (Option `sappdose_kasse_einstellungen`). Logo und Text fehlen noch (kommen
+  von der SAPP), Erinnerungen sind aus, bis die SAPP zustimmt. Erneuerung
+  schliesst an die laufende Laufzeit an, «Link erneut senden» verlängert
+  nicht mehr. `DISABLE_WP_CRON` ist auf WordPress.com gesetzt, Cron ruft der
+  Hoster auf; ein echter Versand ist noch nicht geprüft, ebenso das
+  Speichern des Admin-Formulars im Browser.
 - Entscheide der SAPP (12.12.2026): SQLite und Institution vorerst
   ausgeblendet, Institution = 10 Personen; Aufschalten der Kasse, sobald die
   Startseite stimmt, weiter mit «Entwurf»; finale Datenbank im Januar 2027.
 - Offen (12.12.2026): Import der rund 250 Mitglieder aus einer Liste (Zugang
-  sofort oder nach Zahlung? Startdatum? Preis?), Logo und Text auf der
-  QR-Rechnung, Erinnerung vor Ablauf (Vorschlag 30 und 7 Tage), Hinweis
+  sofort oder nach Zahlung? Startdatum? Preis?), Logo und Text für die
+  QR-Rechnung, Erinnerung 30 und 7 Tage vor Ablauf einverstanden?, Hinweis
   «Entwurf» auch auf dem Handy und über der Suche. Mitgliederliste nie ins
   Repository.
 - Footer (Elementor-Vorlage 139, Widget 072b369): «ywesee» verlinkt

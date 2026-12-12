@@ -2,7 +2,8 @@
 /**
  * Kleinstes PDF für die QR-Rechnung: eine Seite, Text in Helvetica und
  * Helvetica-Bold (Standardschriften, nicht eingebettet; SIX erlaubt
- * Helvetica), gefüllte Rechtecke und Linien. Masse in mm, y von oben.
+ * Helvetica), gefüllte Rechtecke, Linien und ein JPEG (Logo). Masse in mm,
+ * y von oben.
  *
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
@@ -16,6 +17,8 @@ final class Sappdose_Pdf {
 	private float $breite;
 	private float $hoehe;
 	private string $inhalt = '';
+	private float $versatz = 0.0;
+	private ?array $bild   = null;
 	private static ?array $masse = null;
 
 	public function __construct( float $breite_mm, float $hoehe_mm ) {
@@ -23,12 +26,17 @@ final class Sappdose_Pdf {
 		$this->hoehe  = $hoehe_mm;
 	}
 
+	/** Alles Folgende um so viele mm nach unten (Zahlteil auf A4). */
+	public function versetzen( float $mm ): void {
+		$this->versatz = $mm;
+	}
+
 	private function x( float $mm ): string {
 		return self::zahl( $mm * self::PT_JE_MM );
 	}
 
 	private function y( float $mm ): string {
-		return self::zahl( ( $this->hoehe - $mm ) * self::PT_JE_MM );
+		return self::zahl( ( $this->hoehe - $this->versatz - $mm ) * self::PT_JE_MM );
 	}
 
 	private static function zahl( float $z ): string {
@@ -82,20 +90,43 @@ final class Sappdose_Pdf {
 		$this->inhalt .= $s . "S\n";
 	}
 
+	/** JPEG in das Feld $b × $h mm einpassen (Seitenverhältnis bleibt); gibt die Höhe in mm zurück. */
+	public function jpeg( string $daten, float $x, float $y, float $b, float $h ): float {
+		$m = @getimagesizefromstring( $daten ); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+		if ( ! $m || IMAGETYPE_JPEG !== $m[2] || ! in_array( $m['channels'] ?? 3, array( 1, 3 ), true ) ) {
+			throw new InvalidArgumentException( 'Logo ist kein JPEG in RGB oder Grau' );
+		}
+		$f          = min( $b / $m[0], $h / $m[1] );
+		$this->bild = array( 'daten' => $daten, 'b' => $m[0], 'h' => $m[1], 'farbe' => 1 === ( $m['channels'] ?? 3 ) ? '/DeviceGray' : '/DeviceRGB' );
+		$this->inhalt .= sprintf( "q %s 0 0 %s %s %s cm /B1 Do Q\n", self::zahl( $m[0] * $f * self::PT_JE_MM ), self::zahl( $m[1] * $f * self::PT_JE_MM ), $this->x( $x ), $this->y( $y + $m[1] * $f ) );
+		return $m[1] * $f;
+	}
+
 	public function ausgeben( string $titel = '' ): string {
 		$objekte = array(
 			1 => '<< /Type /Catalog /Pages 2 0 R >>',
 			2 => '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
 			3 => sprintf(
-				'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 %s %s] /Resources << /Font << /F1 4 0 R /F2 5 0 R >> >> /Contents 6 0 R >>',
+				'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 %s %s] /Resources << /Font << /F1 4 0 R /F2 5 0 R >>%s >> /Contents 6 0 R >>',
 				self::zahl( $this->breite * self::PT_JE_MM ),
-				self::zahl( $this->hoehe * self::PT_JE_MM )
+				self::zahl( $this->hoehe * self::PT_JE_MM ),
+				$this->bild ? ' /XObject << /B1 8 0 R >>' : ''
 			),
 			4 => '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>',
 			5 => '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>',
 			6 => '<< /Length ' . strlen( $this->inhalt ) . " >>\nstream\n" . $this->inhalt . "endstream",
 			7 => '<< /Title (' . strtr( self::ansi( $titel ), array( '\\' => '\\\\', '(' => '\\(', ')' => '\\)' ) ) . ') /Producer (SAPPdose) >>',
 		);
+		if ( $this->bild ) {
+			$objekte[8] = sprintf(
+				"<< /Type /XObject /Subtype /Image /Width %d /Height %d /ColorSpace %s /BitsPerComponent 8 /Filter /DCTDecode /Length %d >>\nstream\n%s\nendstream",
+				$this->bild['b'],
+				$this->bild['h'],
+				$this->bild['farbe'],
+				strlen( $this->bild['daten'] ),
+				$this->bild['daten']
+			);
+		}
 		$pdf    = "%PDF-1.4\n%\xE2\xE3\xCF\xD3\n";
 		$offset = array();
 		foreach ( $objekte as $nr => $o ) {

@@ -47,6 +47,7 @@ final class Sappdose_Sql_Wpdb implements Sappdose_Sql {
 			download_schluessel char(64) DEFAULT NULL,
 			gueltig_bis bigint(20) DEFAULT NULL,
 			downloads int(11) NOT NULL DEFAULT 0,
+			erinnert int(11) DEFAULT NULL,
 			PRIMARY KEY  (id),
 			UNIQUE KEY referenz (referenz),
 			UNIQUE KEY rechnung_schluessel (rechnung_schluessel),
@@ -93,7 +94,7 @@ final class Sappdose_Sql_Wpdb implements Sappdose_Sql {
 
 final class Sappdose_Bestand {
 
-	private const SPALTEN = 'id, produkt, name, email, betrag, waehrung, referenz, rechnung_schluessel, erstellt, bezahlt, download_schluessel, gueltig_bis, downloads';
+	private const SPALTEN = 'id, produkt, name, email, betrag, waehrung, referenz, rechnung_schluessel, erstellt, bezahlt, download_schluessel, gueltig_bis, downloads, erinnert';
 
 	public function __construct( private Sappdose_Sql $db ) {}
 
@@ -115,7 +116,7 @@ final class Sappdose_Bestand {
 		foreach ( array( 'id', 'erstellt', 'downloads' ) as $f ) {
 			$b[ $f ] = (int) $b[ $f ];
 		}
-		foreach ( array( 'bezahlt', 'gueltig_bis' ) as $f ) {
+		foreach ( array( 'bezahlt', 'gueltig_bis', 'erinnert' ) as $f ) {
 			$b[ $f ] = null === $b[ $f ] ? null : (int) $b[ $f ];
 		}
 		return $b;
@@ -162,16 +163,41 @@ final class Sappdose_Bestand {
 	}
 
 	/**
-	 * Freigabe von Hand: bezahlt, Download-Schlüssel, Ablaufdatum. Eine
-	 * zweite Freigabe verlängert nur und behält den Schlüssel.
+	 * Freigabe von Hand: bezahlt, Download-Schlüssel, Ablaufdatum. Die
+	 * Laufzeit beginnt jetzt; hat dieselbe Person dasselbe noch laufen
+	 * (Erneuerung), schliesst sie daran an. Der Zugang gilt in jedem Fall
+	 * sofort. Eine zweite Freigabe ändert nichts (nur die Mail geht nochmals).
 	 */
 	public function freigeben( int $id, int $tage ): array {
-		$b = $this->nach_id( $id ) ?? throw new RuntimeException( 'Bestellung nicht gefunden' );
+		$b     = $this->nach_id( $id ) ?? throw new RuntimeException( 'Bestellung nicht gefunden' );
+		$jetzt = time();
+		$r     = $this->db->zeilen(
+			'SELECT MAX(gueltig_bis) AS bis FROM ' . $this->db->tabelle() . ' WHERE id <> ? AND bezahlt IS NOT NULL AND produkt = ? AND LOWER(email) = LOWER(?)',
+			array( $id, $b['produkt'], $b['email'] )
+		);
+		$ab = max( $jetzt, (int) ( $r[0]['bis'] ?? 0 ) );
 		$this->db->ausfuehren(
-			'UPDATE ' . $this->db->tabelle() . ' SET bezahlt = COALESCE(bezahlt, ?), download_schluessel = ?, gueltig_bis = ? WHERE id = ?',
-			array( time(), $b['download_schluessel'] ?? self::schluessel(), time() + $tage * 86400, $id )
+			'UPDATE ' . $this->db->tabelle() . ' SET bezahlt = ?, download_schluessel = ?, gueltig_bis = ? WHERE id = ? AND bezahlt IS NULL',
+			array( $jetzt, self::schluessel(), $ab + $tage * 86400, $id )
 		);
 		return $this->nach_id( $id ) ?? throw new RuntimeException( 'Bestellung verschwunden' );
+	}
+
+	/**
+	 * Erinnerung «$tage Tage vor Ablauf» vormerken. Falsch, wenn sie (oder
+	 * eine spätere) schon vorgemerkt ist.
+	 */
+	public function erinnerung_vormerken( int $id, int $tage ): bool {
+		return 1 === $this->db->ausfuehren( 'UPDATE ' . $this->db->tabelle() . ' SET erinnert = ? WHERE id = ? AND (erinnert IS NULL OR erinnert > ?)', array( $tage, $id, $tage ) );
+	}
+
+	/** Vormerkung zurücksetzen (Mail ging nicht weg). */
+	public function erinnerung_setzen( int $id, ?int $tage ): void {
+		if ( null === $tage ) {
+			$this->db->ausfuehren( 'UPDATE ' . $this->db->tabelle() . ' SET erinnert = NULL WHERE id = ?', array( $id ) );
+		} else {
+			$this->db->ausfuehren( 'UPDATE ' . $this->db->tabelle() . ' SET erinnert = ? WHERE id = ?', array( $tage, $id ) );
+		}
 	}
 
 	public function download_zaehlen( int $id ): void {

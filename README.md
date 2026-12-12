@@ -62,7 +62,8 @@ Positionen: Zugang zu allen SAPP-Monographien für 1 Person oder eine
 Institution, Daten als SQLite-Datenbank. Unter den Wirkstoff-Beiträgen ein
 Kasten mit Link zur Kaufseite. Nach der Bestellung eine persönliche
 Bestellseite (Rechnung, Stand, nach der Zahlung die Dateien, auch ohne
-Mail). Die SAPP gibt Zahlungen frei und lädt neue Fassungen der
+Mail). Rechnung auf A4 mit Logo und Text der SAPP, Erinnerungen vor Ablauf
+des Zugangs (beides im WordPress-Admin einstellbar). Die SAPP gibt Zahlungen frei und lädt neue Fassungen der
 Monographien selbst im WordPress-Admin hoch. Tests
 mit `php wordpress/tests/kasse-test.php`.
 

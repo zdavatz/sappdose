@@ -337,9 +337,9 @@ final class Sappdose_Kasse {
 	public static function bestand(): Sappdose_Bestand {
 		if ( null === self::$bestand ) {
 			$sql = new Sappdose_Sql_Wpdb();
-			if ( '1' !== get_option( 'sappdose_kasse_db' ) ) {
+			if ( '2' !== (string) get_option( 'sappdose_kasse_db' ) ) { // 2: Spalte «erinnert»
 				$sql->anlegen();
-				update_option( 'sappdose_kasse_db', '1' );
+				update_option( 'sappdose_kasse_db', '2' );
 			}
 			self::$bestand = new Sappdose_Bestand( $sql );
 		}
@@ -368,7 +368,7 @@ final class Sappdose_Kasse {
 		if ( mb_strlen( $mitteilung ) > 140 ) {
 			$mitteilung = mb_substr( $p['titel'], 0, 120 ) . '… (Bestellung ' . $b['id'] . ')';
 		}
-		return new Sappdose_Rechnung( self::konfig()['glaeubiger'], $b['betrag'], $b['waehrung'], $b['referenz'], $mitteilung );
+		return new Sappdose_Rechnung( self::konfig()['glaeubiger'], $b['betrag'], $b['waehrung'], $b['referenz'], $mitteilung, Sappdose_Kasse_Einstellungen::kopf( $p, $b ) );
 	}
 
 	/**
@@ -418,6 +418,9 @@ final class Sappdose_Kasse {
 	/** Freigabe von Hand und Mail mit dem Download-Link. Gibt zurück, ob die Mail ging. */
 	public static function freigeben( int $id ): bool {
 		$b0 = self::bestand()->nach_id( $id ) ?? throw new RuntimeException( 'Bestellung nicht gefunden' );
+		if ( $b0['bezahlt'] && (int) $b0['gueltig_bis'] < time() ) {
+			throw new RuntimeException( "Bestellung $id ist abgelaufen, dafür braucht es eine neue Bestellung" );
+		}
 		$p  = self::produkt( $b0['produkt'] ) ?? throw new RuntimeException( "Produkt {$b0['produkt']} nicht mehr im Angebot" );
 		$b  = self::bestand()->freigeben( $id, $p['gueltig_tage'] );
 		$k  = self::konfig();
@@ -442,13 +445,14 @@ final class Sappdose_Kasse {
 			return 'Dieser Link ist nicht gültig.';
 		}
 		if ( (int) $b['gueltig_bis'] < time() ) {
-			return 'Dieser Link ist abgelaufen. Bitte melden Sie sich, wir schicken gern einen neuen.';
+			return 'Dieser Zugang ist abgelaufen. Mit einer neuen Bestellung können Sie ihn erneuern.';
 		}
 		$p = self::produkt( $b['produkt'] );
 		return $p ? array( $b, $p ) : 'Dieses Angebot gibt es nicht mehr.';
 	}
 
-	private static function mail( string $an, string $betreff, string $text, ?array $anhang = null ): bool {
+	/** $kopie: auch an «kopie» aus der Konfiguration (nicht bei Erinnerungen). */
+	public static function mail( string $an, string $betreff, string $text, ?array $anhang = null, bool $kopie = true ): bool {
 		$k = self::konfig();
 		if ( is_callable( self::$senden ) ) {
 			return (bool) call_user_func( self::$senden, $an, $betreff, $text, $anhang, $k );
@@ -457,7 +461,7 @@ final class Sappdose_Kasse {
 		if ( ! empty( $k['antwort_an'] ) ) {
 			$kopf[] = 'Reply-To: ' . $k['antwort_an'];
 		}
-		if ( ! empty( $k['kopie'] ) ) {
+		if ( $kopie && ! empty( $k['kopie'] ) ) {
 			$kopf[] = 'Bcc: ' . $k['kopie'];
 		}
 		$dateien = array();
@@ -938,6 +942,8 @@ final class Sappdose_Kasse {
 		$m   = $meldungen[ sanitize_key( $roh ) ] ?? null;
 		if ( 'hochgeladen' === $roh ) {
 			$m = array( 'success', 'Gespeichert. Die Kasse liefert ab sofort die neue Fassung.' );
+		} elseif ( 'einstellungen' === $roh ) {
+			$m = array( 'success', 'Einstellungen gespeichert.' );
 		} elseif ( str_starts_with( $roh, 'upload:' ) ) {
 			$m = array( 'error', substr( sanitize_text_field( $roh ), 7 ) );
 		}
@@ -960,6 +966,7 @@ final class Sappdose_Kasse {
 			}
 			echo '</ul>';
 			self::admin_monographien( $k );
+			Sappdose_Kasse_Einstellungen::admin_formular();
 		}
 		echo '<h2>Bestellungen</h2><p>Zahlung im E-Banking anhand der Referenz prüfen, dann «bezahlt» klicken: der Käufer erhält den Download-Link per Mail.</p>';
 		try {
@@ -974,13 +981,18 @@ final class Sappdose_Kasse {
 		}
 		echo '<table class="widefat striped"><thead><tr><th>Nr.</th><th>Datum</th><th>Produkt</th><th>Käufer</th><th>Betrag</th><th>Referenz</th><th>Status</th><th>Downloads</th><th></th></tr></thead><tbody>';
 		foreach ( $alle as $b ) {
-			$status = $b['bezahlt'] ? 'bezahlt ' . self::datum( $b['bezahlt'] ) . '<br>Link bis ' . self::datum( (int) $b['gueltig_bis'] ) : 'offen';
+			$status = $b['bezahlt'] ? 'bezahlt ' . self::datum( $b['bezahlt'] ) . '<br>Link bis ' . self::datum( (int) $b['gueltig_bis'] ) . ( $b['erinnert'] ? '<br>erinnert (' . $b['erinnert'] . ' Tage)' : '' ) : 'offen';
 			$knopf  = $b['bezahlt'] ? 'Link erneut senden' : 'bezahlt – Link senden';
-			$frage  = sprintf( 'Zahlung von %s %s erhalten?', $b['waehrung'], $b['betrag'] );
+			$frage  = $b['bezahlt'] ? 'Mail mit dem Link nochmals senden? Die Laufzeit bleibt gleich.' : sprintf( 'Zahlung von %s %s erhalten?', $b['waehrung'], $b['betrag'] );
+			$vorbei = $b['bezahlt'] && (int) $b['gueltig_bis'] < time();
 			echo '<tr><td>' . (int) $b['id'] . '</td><td>' . esc_html( self::datum( $b['erstellt'] ) ) . '</td><td>' . esc_html( $b['produkt'] ) . '</td>'
 				. '<td>' . esc_html( $b['name'] ) . '<br>' . esc_html( $b['email'] ) . '</td><td>' . esc_html( $b['waehrung'] . ' ' . $b['betrag'] ) . '</td>'
-				. '<td><code>' . esc_html( $b['referenz'] ) . '</code></td><td>' . wp_kses( $status, array( 'br' => array() ) ) . '</td><td>' . (int) $b['downloads'] . '</td><td>'
-				. '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" onsubmit="return confirm(' . esc_attr( wp_json_encode( $frage ) ) . ')">'
+				. '<td><code>' . esc_html( $b['referenz'] ) . '</code></td><td>' . wp_kses( $status, array( 'br' => array() ) ) . '</td><td>' . (int) $b['downloads'] . '</td><td>';
+			if ( $vorbei ) {
+				echo 'abgelaufen</td></tr>';
+				continue;
+			}
+			echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" onsubmit="return confirm(' . esc_attr( wp_json_encode( $frage ) ) . ')">'
 				. '<input type="hidden" name="action" value="sappdose_freigeben"><input type="hidden" name="id" value="' . (int) $b['id'] . '">';
 			wp_nonce_field( 'sappdose_freigeben_' . $b['id'] );
 			echo '<button type="submit" class="button">' . esc_html( $knopf ) . '</button></form></td></tr>';

@@ -5,6 +5,9 @@
  * Fehlerkorrektur M, 46 × 46 mm mit Schweizerkreuz, SCOR-Referenz
  * (ISO 11649) je Bestellung. Übernommen aus rustpay (src/rechnung.rs).
  *
+ * Mit $kopf (Logo, Text der SAPP) eine A4-Seite, der Zahlteil unten; ohne
+ * $kopf nur der Zahlteil.
+ *
  * Gewöhnliche IBAN: Referenztyp SCOR. Eine QR-IBAN (IID 30000–31999) bräuchte
  * eine QR-Referenz und wird abgewiesen.
  *
@@ -19,17 +22,25 @@ final class Sappdose_Rechnung {
 	private const HOEHE   = 105.0;
 	private const EMPFANG = 62.0;
 
+	/** Höhe in mm, die der Text der SAPP über dem Zahlteil höchstens braucht. */
+	public const TEXT_MAX    = 58.0;
+	private const TEXT_PT    = 10;
+	private const TEXT_ZEILE = 4.8;
+	private const TEXT_BREIT = 170.0;
+
 	/**
 	 * @param array  $glaeubiger iban, name, strasse, hausnr, plz, ort, land, uid
 	 * @param string $betrag     «50.00»
 	 * @param string $referenz   SCOR ohne Leerzeichen
+	 * @param ?array $kopf       logo (JPEG), text, kontakt, nr, datum, name, email, leistung, zeitraum
 	 */
 	public function __construct(
 		public array $glaeubiger,
 		public string $betrag,
 		public string $waehrung,
 		public string $referenz,
-		public string $mitteilung
+		public string $mitteilung,
+		public ?array $kopf = null
 	) {}
 
 	/** IBAN ohne Leerzeichen, gross, geprüft (CH/LI, 21 Stellen, mod 97, keine QR-IBAN). */
@@ -171,6 +182,78 @@ final class Sappdose_Rechnung {
 		$p->flaeche( $cx - $lang / 2, $cy - $dick / 2, $lang, $dick, 1.0 );
 	}
 
+	/** Zeilen des Texts auf der Rechnung, null = Abstand zwischen Absätzen. */
+	private static function text_zeilen( string $text ): array {
+		$aus = array();
+		foreach ( preg_split( '/\R/u', trim( $text ) ) ?: array() as $z ) {
+			if ( '' === trim( $z ) ) {
+				$aus[] = null;
+			} else {
+				array_push( $aus, ...self::umbrechen( $z, self::TEXT_PT, self::TEXT_BREIT ) );
+			}
+		}
+		return $aus;
+	}
+
+	/** Höhe des Texts auf der Rechnung in mm. */
+	public static function text_hoehe( string $text ): float {
+		return array_sum( array_map( static fn( $z ) => null === $z ? self::TEXT_ZEILE / 2 : self::TEXT_ZEILE, self::text_zeilen( $text ) ) );
+	}
+
+	/** Oberer Teil der A4-Rechnung: Logo, Absender, Empfänger, Leistung, Text. */
+	private function kopf_zeichnen( Sappdose_Pdf $p ): void {
+		$k = $this->kopf;
+		$g = $this->glaeubiger;
+		if ( '' !== $k['logo'] ) {
+			$p->jpeg( $k['logo'], 20, 12, 95, 28 );
+		}
+		$y = 16.0;
+		foreach ( array_filter( array( $g['name'], trim( ( $g['strasse'] ?? '' ) . ' ' . ( $g['hausnr'] ?? '' ) ), $g['plz'] . ' ' . $g['ort'], $k['kontakt'] ) ) as $w ) {
+			foreach ( self::umbrechen( $w, 9, 65 ) as $t ) {
+				$p->text( $t, 9, 125, $y );
+				$y += 4.2;
+			}
+		}
+		$y = 54.0;
+		foreach ( array( $k['name'], $k['email'] ) as $w ) {
+			foreach ( self::umbrechen( $w, 10, 95 ) as $t ) {
+				$p->text( $t, 10, 20, $y );
+				$y += 4.8;
+			}
+		}
+		$p->text( 'Rechnung Nr. ' . $k['nr'], 14, 20, 80, true );
+		$p->text( 'Datum: ' . $k['datum'], 10, 20, 87 );
+		$betrag = $this->waehrung . ' ' . $this->betrag;
+		$rechts = static fn( string $s, float $yy, bool $fett ) => $p->text( $s, 10, 190 - Sappdose_Pdf::breite( $s, 10, $fett ), $yy, $fett );
+		$p->text( 'Leistung', 10, 20, 97, true );
+		$rechts( 'Betrag', 97, true );
+		$p->strich( array( array( 20, 99 ), array( 190, 99 ) ), 0.5 );
+		$y      = 104.0;
+		$zeilen = self::umbrechen( $k['leistung'] . ( '' !== $k['zeitraum'] ? ', ' . $k['zeitraum'] : '' ), 10, 135 );
+		$rechts( $betrag, $y, false );
+		foreach ( array_slice( $zeilen, 0, 3 ) as $t ) {
+			$p->text( $t, 10, 20, $y );
+			$y += 4.8;
+		}
+		$p->strich( array( array( 20, $y - 2 ), array( 190, $y - 2 ) ), 0.5 );
+		$p->text( 'Total', 10, 20, $y + 3, true );
+		$rechts( $betrag, $y + 3, true );
+		$y  += 13;
+		$ende = $y + self::TEXT_MAX;
+		foreach ( self::text_zeilen( $k['text'] ) as $t ) {
+			if ( $y > $ende ) {
+				break; // nie in den Zahlteil hinein
+			}
+			if ( null !== $t ) {
+				$p->text( $t, self::TEXT_PT, 20, $y );
+			}
+			$y += null === $t ? self::TEXT_ZEILE / 2 : self::TEXT_ZEILE;
+		}
+		$hinweis = 'Vor der Einzahlung abzutrennen';
+		$p->text( $hinweis, 7, ( self::BREITE - Sappdose_Pdf::breite( $hinweis, 7 ) ) / 2, 190.5 );
+		$p->strich( array( array( 0, 192 ), array( self::BREITE, 192 ) ), 0.5, array( 2, 2 ) );
+	}
+
 	/** Die QR-Rechnung als PDF-Bytes. */
 	public function pdf(): string {
 		if ( ! self::scor_gueltig( $this->referenz ) ) {
@@ -178,7 +261,11 @@ final class Sappdose_Rechnung {
 		}
 		$g     = $this->glaeubiger;
 		$daten = $this->nutzdaten();
-		$p     = new Sappdose_Pdf( self::BREITE, self::HOEHE );
+		$p     = new Sappdose_Pdf( self::BREITE, $this->kopf ? 297.0 : self::HOEHE );
+		if ( $this->kopf ) {
+			$this->kopf_zeichnen( $p );
+			$p->versetzen( 297.0 - self::HOEHE );
+		}
 
 		$konto   = array( self::gruppen( self::iban_pruefen( $g['iban'] ), 4 ), $g['name'] );
 		$strasse = trim( ( $g['strasse'] ?? '' ) . ' ' . ( $g['hausnr'] ?? '' ) );
@@ -198,10 +285,10 @@ final class Sappdose_Rechnung {
 
 		// Empfangsschein: Überschriften 6 pt, Werte 8 pt
 		$p->text( 'Empfangsschein', 11, 5, 9, true );
-		$y = self::block( $p, 'Konto / Zahlbar an', $konto, 5, 15, 6, 8, 52 );
+		$y = self::block( $p, 'Konto / Zahlbar an', $konto, 5, 14, 6, 8, 52 ); // auch bei zweizeiligem Namen Platz bis zum Betrag
 		$y = self::block( $p, 'Referenz', $referenz, 5, $y, 6, 8, 52 );
 		$p->text( 'Zahlbar durch (Name/Adresse)', 6, 5, $y, true );
-		self::eckfeld( $p, 5, $y + 1.5, 52, 20 );
+		self::eckfeld( $p, 5, $y + 1, 52, 20 );
 		$p->text( 'Währung', 6, 5, 70, true );
 		$p->text( 'Betrag', 6, 18, 70, true );
 		$p->text( $this->waehrung, 8, 5, 74 );

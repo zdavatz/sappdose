@@ -34,6 +34,7 @@ require __DIR__ . '/../sappdose/includes/kasse/class-sappdose-pdf.php';
 require __DIR__ . '/../sappdose/includes/kasse/class-sappdose-rechnung.php';
 require __DIR__ . '/../sappdose/includes/kasse/class-sappdose-bestand.php';
 require __DIR__ . '/../sappdose/includes/kasse/class-sappdose-kasse.php';
+require __DIR__ . '/../sappdose/includes/kasse/class-sappdose-kasse-einstellungen.php';
 
 final class Sappdose_Sql_Pdo implements Sappdose_Sql {
 	public PDO $pdo;
@@ -43,7 +44,7 @@ final class Sappdose_Sql_Pdo implements Sappdose_Sql {
 	}
 	public function tabelle(): string { return 'bestellung'; }
 	public function anlegen(): void {
-		$this->pdo->exec( 'CREATE TABLE IF NOT EXISTS bestellung (id INTEGER PRIMARY KEY AUTOINCREMENT, produkt TEXT NOT NULL, name TEXT NOT NULL, email TEXT NOT NULL, betrag TEXT NOT NULL, waehrung TEXT NOT NULL, referenz TEXT UNIQUE, rechnung_schluessel TEXT NOT NULL UNIQUE, erstellt INTEGER NOT NULL, bezahlt INTEGER, download_schluessel TEXT UNIQUE, gueltig_bis INTEGER, downloads INTEGER NOT NULL DEFAULT 0)' );
+		$this->pdo->exec( 'CREATE TABLE IF NOT EXISTS bestellung (id INTEGER PRIMARY KEY AUTOINCREMENT, produkt TEXT NOT NULL, name TEXT NOT NULL, email TEXT NOT NULL, betrag TEXT NOT NULL, waehrung TEXT NOT NULL, referenz TEXT UNIQUE, rechnung_schluessel TEXT NOT NULL UNIQUE, erstellt INTEGER NOT NULL, bezahlt INTEGER, download_schluessel TEXT UNIQUE, gueltig_bis INTEGER, downloads INTEGER NOT NULL DEFAULT 0, erinnert INTEGER)' );
 	}
 	public function zeilen( string $sql, array $werte = array() ): array {
 		$st = $this->pdo->prepare( $sql );
@@ -256,6 +257,68 @@ $GLOBALS['optionen']['sappdose_datei_stand'] = array( "$ordner/paracetamol.pdf" 
 $_GET = array( 'kaufen' => 'monographien' );
 pruefe( str_contains( Sappdose_Kasse::seite( 'x' ), 'Paracetamol <span class="sappdose-stand-klein">7.2026</span>' ), 'Stand aus dem Admin' );
 $_GET = array();
+
+// ----------------------------------------------------- Rechnungskopf (A4)
+$E  = 'Sappdose_Kasse_Einstellungen';
+$pr = Sappdose_Kasse::produkt( 'monographien+person' );
+pruefe( null === $E::kopf( $pr, $bp ) && str_contains( Sappdose_Kasse::rechnung( $pr, $bp )->pdf(), '/MediaBox [0 0 595.276 297.638]' ), 'ohne Logo und Text: nur der Zahlteil' );
+$GLOBALS['optionen'][ $E::OPTION ] = array( 'text' => "Zahlbar innert 30 Tagen.\n\nVielen Dank!" );
+$re  = Sappdose_Kasse::rechnung( $pr, $bp );
+$pdf = $re->pdf();
+pruefe( str_contains( $pdf, '/MediaBox [0 0 595.276 841.89]' ) && str_contains( $pdf, 'Zahlbar innert 30 Tagen.' ) && str_contains( $pdf, 'Rechnung Nr. ' . $bp['id'] ), 'mit Text: A4 mit Nummer und Text' );
+$re->kopf = null;
+pruefe( $re->nutzdaten() === Sappdose_Kasse::rechnung( $pr, $bp )->nutzdaten(), 'QR-Daten mit und ohne Kopf gleich' );
+pruefe( Sappdose_Rechnung::text_hoehe( str_repeat( "Zeile\n", 20 ) ) > Sappdose_Rechnung::TEXT_MAX && Sappdose_Rechnung::text_hoehe( "kurz\n\nkurz" ) < Sappdose_Rechnung::TEXT_MAX, 'zu langer Text wird erkannt' );
+// Kleinstes JPEG-Gerüst (SOF0, 100 × 50, 3 Farben): nur die Masse zählen.
+$jpg = hex2bin( 'ffd8ffc00011080032006403012200021101031101ffd9' );
+$pp  = new Sappdose_Pdf( 210, 297 );
+pruefe( abs( $pp->jpeg( $jpg, 20, 12, 95, 28 ) - 28 ) < 0.01 && str_contains( $pp->ausgeben(), '/Width 100 /Height 50 /ColorSpace /DeviceRGB' ), 'Logo eingepasst und eingebettet' );
+wirft( fn() => $pp->jpeg( 'kein Bild', 0, 0, 10, 10 ), 'Logo kein JPEG', 'JPEG' );
+
+// ----------------------------------------------------- Erinnerungen
+pruefe( array( 30, 7 ) === $E::tage_lesen( ' 7; 30,7 ' ), 'Tage lesen: sortiert, ohne Doppel' );
+wirft( fn() => $E::tage_lesen( '30, bald' ), 'Tage ungültig', 'Tage' );
+wirft( fn() => $E::tage_lesen( '' ), 'Tage leer', '1 bis 5' );
+$sql->ausfuehren( 'DELETE FROM bestellung WHERE id <> ?', array( (int) $bp['id'] ) );
+$ab    = Sappdose_Kasse::bestand()->nach_id( (int) $bp['id'] )['gueltig_bis'];
+$post  = array();
+$lauf  = fn( $vorher ) => $E::erinnern( $ab - $vorher * 86400 )['gesendet'];
+pruefe( 0 === $lauf( 20 ) && ! $post, 'Erinnerungen ausgeschaltet: keine Mail' );
+$GLOBALS['optionen'][ $E::OPTION ]['erinnern'] = true;
+pruefe( 0 === $lauf( 31 ), '31 Tage vorher: noch nichts' );
+pruefe( 1 === $lauf( 30 ) && 0 === $lauf( 30 ) && 0 === $lauf( 8 ), '30 Tage vorher: genau eine Mail' );
+pruefe( str_contains( $post[0]['text'], 'Guten Tag Institut X' ) && str_contains( $post[0]['text'], 'kaufen=monographien' ) && str_contains( $post[0]['betreff'], Sappdose_Kasse::datum( $ab ) ) && ! preg_match( '/\{[a-z]+\}/', $post[0]['text'] . $post[0]['betreff'] ), 'Erinnerung mit Name, Link und Datum' );
+$gut = Sappdose_Kasse::$senden;
+Sappdose_Kasse::$senden = static fn() => false;
+pruefe( 1 === $E::erinnern( $ab - 7 * 86400 )['fehler'], 'Mail geht nicht weg: Fehler gezählt' );
+Sappdose_Kasse::$senden = $gut;
+pruefe( 1 === $lauf( 6 ) && 0 === $lauf( 1 ), 'am nächsten Tag nachgeholt, dann keine mehr' );
+pruefe( 0 === $lauf( 0 ) && 0 === $lauf( -1 ), 'abgelaufen: keine Mail' );
+Sappdose_Kasse::freigeben( (int) $bp['id'] );
+pruefe( $ab === Sappdose_Kasse::bestand()->nach_id( (int) $bp['id'] )['gueltig_bis'], '«Link erneut senden» verlängert nicht' );
+$sql->ausfuehren( 'UPDATE bestellung SET erinnert = NULL', array() );
+$nb = Sappdose_Kasse::bestellen( 'monographien+sqlite', 'Institut X', 'x@example.org' )['bestellung'];
+Sappdose_Kasse::freigeben( (int) $nb['id'] );
+$nb = Sappdose_Kasse::bestand()->nach_id( (int) $nb['id'] );
+pruefe( abs( $nb['gueltig_bis'] - time() - 365 * 86400 ) < 5, 'andere Position: Laufzeit ab heute' );
+$neu = Sappdose_Kasse::bestellen( 'monographien+person+sqlite', 'Institut X', 'X@example.org' )['bestellung'];
+Sappdose_Kasse::freigeben( (int) $neu['id'] );
+$neu = Sappdose_Kasse::bestand()->nach_id( (int) $neu['id'] );
+pruefe( $ab + 365 * 86400 === $neu['gueltig_bis'] && is_array( Sappdose_Kasse::gueltige_bestellung( $neu['download_schluessel'] ) ), 'Erneuerung schliesst an das alte Jahr an und gilt sofort' );
+pruefe( 0 === $E::erinnern( $ab - 7 * 86400 )['gesendet'], 'schon erneuert: keine Erinnerung' );
+$sql->ausfuehren( 'UPDATE bestellung SET bezahlt = NULL WHERE id = ?', array( (int) $neu['id'] ) );
+pruefe( 1 <= $E::erinnern( $ab - 7 * 86400 )['gesendet'], 'Erneuerung bestellt, aber nicht bezahlt: Erinnerung' );
+$sql->ausfuehren( 'UPDATE bestellung SET gueltig_bis = ? WHERE id = ?', array( time() - 1, (int) $bp['id'] ) );
+wirft( fn() => Sappdose_Kasse::freigeben( (int) $bp['id'] ), 'abgelaufen: kein erneutes Senden', 'abgelaufen' );
+pruefe( null === $E::stufe( array( 'bezahlt' => 1, 'gueltig_bis' => 30 * 86400, 'erinnert' => null ), array( 30 ), 30, 0 ), 'Stufe nicht kürzer als die Laufzeit: gilt nicht' );
+$sql->ausfuehren( 'DELETE FROM bestellung', array() );
+for ( $i = 0; $i < $E::JE_LAUF + 3; $i++ ) {
+	$bm = Sappdose_Kasse::bestand()->anlegen( 'monographien+person', "M $i", "m$i@example.org", '50.00', 'CHF' );
+	Sappdose_Kasse::bestand()->freigeben( $bm['id'], 5 );
+}
+$l1 = $E::erinnern();
+pruefe( $E::JE_LAUF === $l1['gesendet'] && 3 === $l1['rest'] && 3 === $E::erinnern()['gesendet'], 'viele Mitglieder: in Portionen, niemand doppelt' );
+unset( $GLOBALS['optionen'][ $E::OPTION ] );
 
 array_map( 'unlink', glob( "$ordner/*" ) );
 rmdir( $ordner );

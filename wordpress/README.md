@@ -138,6 +138,19 @@ wird ein Produkt «Zugang zu allen SAPP-Monographien» (alle PDFs, ein Jahr).
   zusammen. `"verborgen": true` nimmt eine Position aus dem Angebot,
   bestehende Bestellungen gelten weiter. Bleibt nur eine übrig, steht sie
   ohne Kästchen da.
+- Rechnungskopf: Logo (PNG/JPG, als JPEG in `.sappdose/rechnung-logo.jpg`)
+  und Text im Admin «SAPPdose Kasse» unter «Rechnung und Erinnerungen», mit
+  Muster-PDF. Mit Logo oder Text eine A4-Seite mit dem Zahlteil unten, sonst
+  nur der Zahlteil. Zu langer Text wird abgewiesen.
+- Erinnerungen vor Ablauf (am Anfang aus): täglich ab 8 Uhr per WP-Cron
+  (`sappdose_erinnern`), voreingestellt 30 und 7 Tage vorher; Tage, Betreff
+  und Text im Admin. Jede Stufe einmal (Spalte `erinnert`), höchstens 40
+  Mails je Durchgang, keine an Personen, die schon erneuert haben, keine
+  Kopie an `kopie`. Code: `class-sappdose-kasse-einstellungen.php`.
+- Laufzeit: beginnt mit der Freigabe. Bestellt dieselbe Mailadresse dasselbe
+  nochmals, schliesst das neue Jahr an das laufende an; der Zugang gilt
+  sofort. «Link erneut senden» schickt nur die Mail und verlängert nicht;
+  nach Ablauf braucht es eine neue Bestellung.
 - Gegen Missbrauch: Feld-Falle für Roboter, höchstens 5 Bestellungen je
   Mailadresse und Stunde. Freigabe nur für Admins, mit Nonce.
 

@@ -159,6 +159,12 @@ wird ein Produkt «Zugang zu allen SAPP-Monographien» (alle PDFs, ein Jahr).
   nochmals, schliesst das neue Jahr an das laufende an; der Zugang gilt
   sofort. «Link erneut senden» schickt nur die Mail und verlängert nicht;
   nach Ablauf braucht es eine neue Bestellung.
+- Kaufseite: eigene Seite mit `[sappdose_kasse]` (Einstellung «Seite mit der
+  Suche» zeigt darauf); gibt es nur ein Angebot, steht dort gleich das
+  Formular. `"verborgen": true` beim Produkt nimmt es aus dem Verkauf.
+- Testbetrieb: beginnt der Name des Gläubigers mit «TEST», steht auf
+  Kaufseite, Bestellseite und in der Rechnungsmail «Bitte noch nicht
+  bezahlen». Mit dem echten Konto verschwindet der Hinweis von selbst.
 - Gegen Missbrauch: Feld-Falle für Roboter, höchstens 5 Bestellungen je
   Mailadresse und Stunde. Freigabe nur für Admins, mit Nonce.
 

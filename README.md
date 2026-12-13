@@ -60,8 +60,8 @@ Dazu die Kasse gegen Schweizer QR-Rechnung (Ablauf wie
 [rustpay](https://github.com/zdavatz/rustpay), in PHP): Zugang zu allen
 SAPP-Monographien für 1 Person und ein Jahr. Die Positionen «Institution»
 und «SQLite-Datenbank» sind eingebaut, aber vorerst ausgeblendet. Unter den
-Wirkstoff-Beiträgen steht ein Kasten mit Link zur Kaufseite. Die Kasse läuft
-noch als Test auf einer passwortgeschützten Seite.
+Wirkstoff-Beiträgen steht ein Kasten mit Link zur Kaufseite. Kaufseite:
+https://sappdose.ch/monographien/, noch im Testbetrieb mit einem Testkonto.
 
 - Nach der Bestellung eine persönliche Bestellseite: Rechnung, Stand, nach
   der Zahlung die Dateien, auch ohne Mail

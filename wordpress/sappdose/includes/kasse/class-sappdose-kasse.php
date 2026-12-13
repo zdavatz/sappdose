@@ -60,6 +60,15 @@ final class Sappdose_Kasse {
 		return $id <= 0 || ! function_exists( 'get_queried_object_id' ) || get_queried_object_id() === $id;
 	}
 
+	/** Testkonto: der Name des Gläubigers beginnt mit «TEST». */
+	public static function testbetrieb(): bool {
+		return str_starts_with( (string) ( self::konfig()['glaeubiger']['name'] ?? '' ), 'TEST' );
+	}
+
+	private static function test_hinweis(): string {
+		return self::testbetrieb() ? '<p class="sappdose-fehler"><strong>Testbetrieb:</strong> Auf der Rechnung steht ein Testkonto. Bitte noch nicht bezahlen.</p>' : '';
+	}
+
 	/* ------------------------------------------------------- Konfiguration */
 
 	public static function konfig_pfad(): string {
@@ -402,7 +411,8 @@ final class Sappdose_Kasse {
 		$mail = self::mail(
 			$b['email'],
 			'Rechnung: ' . $p['titel'],
-			"Guten Tag {$b['name']}\n\nvielen Dank für Ihre Bestellung «{$p['titel']}».\n\n"
+			( self::testbetrieb() ? "TESTBETRIEB: Auf der Rechnung steht ein Testkonto. Bitte noch nicht bezahlen.\n\n" : '' )
+			. "Guten Tag {$b['name']}\n\nvielen Dank für Ihre Bestellung «{$p['titel']}».\n\n"
 			. "Betrag: {$b['waehrung']} {$b['betrag']}\nReferenz: {$b['referenz']}\n\n"
 			. "Die QR-Rechnung liegt dieser Mail bei; Sie finden sie auch hier:\n$link\n\n"
 			. "Bitte zahlen Sie mit dem QR-Code oder mit der Referenz. Sobald die Zahlung eingegangen ist, "
@@ -628,6 +638,9 @@ final class Sappdose_Kasse {
 		$f = static fn( $k ) => sanitize_text_field( wp_unslash( (string) ( $_POST[ $k ] ?? '' ) ) ); // phpcs:ignore WordPress.Security.NonceVerification
 		try {
 			$code = sanitize_key( $f( 'sappdose_kaufen' ) );
+			if ( ! empty( self::grundprodukt( $code )['verborgen'] ) ) {
+				throw new InvalidArgumentException( 'Dieses Angebot gibt es nicht.' );
+			}
 			$pos  = array_filter( array_map( 'sanitize_key', array_map( 'strval', (array) wp_unslash( $_POST['position'] ?? array() ) ) ) ); // phpcs:ignore WordPress.Security.NonceVerification
 			if ( ! empty( self::grundprodukt( $code )['positionen'] ) && ! $pos ) {
 				throw new InvalidArgumentException( 'Bitte mindestens eine Option ankreuzen.' );
@@ -636,7 +649,7 @@ final class Sappdose_Kasse {
 				throw new InvalidArgumentException( 'Diese Option wird im Moment nicht angeboten.' );
 			}
 			$code .= $pos ? '+' . implode( '+', $pos ) : '';
-			$r     = self::bestellen( $code, $f( 'name' ), $f( 'email' ), $f( 'webseite' ) );
+			$r     = self::bestellen( $code, $f( 'kaeufer' ), $f( 'email' ), $f( 'webseite' ) );
 		} catch ( InvalidArgumentException $e ) {
 			self::$formular_fehler = $e->getMessage();
 			status_header( 400 );
@@ -679,9 +692,10 @@ final class Sappdose_Kasse {
 		return null;
 	}
 
+	// Das Feld heisst «kaeufer»: «name» ist in WordPress reserviert (Seitensuche, ergibt 404).
 	private static function kauf_seite( string $id, string $basis ): string {
 		$p = self::hier_aktiv() ? self::grundprodukt( $id ) : null;
-		if ( ! $p ) {
+		if ( ! $p || ! empty( $p['verborgen'] ) ) {
 			status_header( 404 );
 			return '<p class="sappdose-leer">Dieses Angebot gibt es nicht.</p>';
 		}
@@ -707,6 +721,7 @@ final class Sappdose_Kasse {
 		// phpcs:ignore WordPress.Security.NonceVerification
 		$wert = static fn( $k ) => isset( $_POST[ $k ] ) ? esc_attr( sanitize_text_field( wp_unslash( (string) $_POST[ $k ] ) ) ) : '';
 		return '<article class="sappdose-kauf"><h2>' . esc_html( $p['titel'] ) . '</h2>'
+			. self::test_hinweis()
 			. self::absaetze( $p['beschreibung'] )
 			. ( empty( $p['positionen'] ) ? '<p><strong>Preis: ' . esc_html( self::preis( $p ) ) . '</strong></p>' : '' )
 			. '<p>Enthalten (' . count( $p['dateien'] ) . '):</p><ul class="sappdose-dateiliste">' . $dateien . '</ul>'
@@ -716,7 +731,7 @@ final class Sappdose_Kasse {
 			. '<input type="hidden" name="sappdose_kaufen" value="' . esc_attr( $p['id'] ) . '">'
 			. $optionen
 			. '<div class="sappdose-zeile">'
-			. '<p><label>Name<br><input type="text" name="name" required maxlength="100" autocomplete="name" value="' . $wert( 'name' ) . '"></label></p>'
+			. '<p><label>Name<br><input type="text" name="kaeufer" required maxlength="100" autocomplete="name" value="' . $wert( 'kaeufer' ) . '"></label></p>'
 			. '<p><label>E-Mail<br><input type="email" name="email" required maxlength="254" autocomplete="email" value="' . $wert( 'email' ) . '"></label></p>'
 			. '<p class="sappdose-senden"><button type="submit">Rechnung anfordern</button></p>'
 			. '</div>'
@@ -750,7 +765,7 @@ final class Sappdose_Kasse {
 		$mail = $mail_fehlte
 			? '<p class="sappdose-fehler">Die Mail an <strong>' . esc_html( $b['email'] ) . '</strong> konnte nicht gesendet werden. Bitte öffnen Sie die Rechnung hier.</p>'
 			: '<p>Die Rechnung ist an <strong>' . esc_html( $b['email'] ) . '</strong> unterwegs. Sie können sie auch gleich hier öffnen und mit Ihrer Banking-App bezahlen:</p>';
-		return '<h2>Danke für Ihre Bestellung</h2>' . $mail . $rechnung
+		return '<h2>Danke für Ihre Bestellung</h2>' . self::test_hinweis() . $mail . $rechnung
 			. '<p><strong>Stand: Zahlung ausstehend.</strong></p>' . $lesezeichen;
 	}
 
@@ -801,7 +816,9 @@ final class Sappdose_Kasse {
 	}
 
 	/** [sappdose_kasse]: alle Produkte mit Kauf-Link; zeigt auch Kauf-, Danke- und Download-Seite. */
+	/** [sappdose_kasse]: die Kaufseite; bei mehreren Angeboten zuerst die Liste. */
 	public static function shortcode(): string {
+		wp_enqueue_style( 'sappdose' );
 		$basis = get_permalink() ?: home_url( '/' );
 		$seite = self::seite( $basis );
 		if ( null !== $seite ) {
@@ -810,8 +827,12 @@ final class Sappdose_Kasse {
 		if ( ! self::hier_aktiv() ) {
 			return '';
 		}
+		$angebote = array_filter( self::konfig()['produkte'], static fn( $p ) => empty( $p['verborgen'] ) );
+		if ( 1 === count( $angebote ) ) {
+			return '<div class="sappdose">' . self::kauf_seite( (string) array_key_first( $angebote ), $basis ) . '</div>';
+		}
 		$html = '<div class="sappdose"><ul class="sappdose-liste">';
-		foreach ( self::konfig()['produkte'] as $p ) {
+		foreach ( $angebote as $p ) {
 			$html .= '<li><a href="' . esc_url( add_query_arg( 'kaufen', $p['id'], $basis ) ) . '"><strong>' . esc_html( $p['titel'] ) . '</strong> <span class="sappdose-neben">' . esc_html( self::preis( $p ) ) . '</span></a></li>';
 		}
 		return $html . '</ul></div>';

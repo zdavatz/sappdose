@@ -55,8 +55,7 @@ im Plugin.
   Am 05.12.2026 hat die SAPP ihn an die Seite gehängt; der Zugang funktioniert.
 - Kasse (06.12.2026): rustpay läuft nicht auf WordPress.com (kein eigener
   Server), darum derselbe Ablauf in PHP im Plugin. Seit 06.12.2026 auf
-  sappdose.ch aktiv, Kaufseite nur auf der Testseite (Option
-  `sappdose_seite` = 1048), mit TEST-Konfiguration
+  sappdose.ch aktiv (Kaufseite siehe 0.7.1), mit TEST-Konfiguration
   `/srv/htdocs/.sappdose/kasse.json`: Beispiel-IBAN «TEST Muster AG»,
   Absender `wordpress@sappdose.ch`, keine Kopie an die SAPP. Ganzer Ablauf
   am 06.12.2026 live getestet (Bestellung 1 mit dem damaligen ASS-Produkt,
@@ -94,7 +93,7 @@ im Plugin.
   Kaufseite an (`Sappdose_Kasse::beitrag_kasten`, Zuordnung Titel ↔
   Wirkstoff/Dateiname über die ersten 6 Buchstaben); alle 46 Beiträge haben ihn
   (Morphin über den Verweis auf Codein).
-  Die Kaufseite ist `sappdose_seite` (heute die passwortgeschützte Testseite).
+  Die Kaufseite ist `sappdose_seite`.
   Jetpack «Teilen» (sharedaddy) und «Likes» sind seit 07.12.2026 aus.
 - Plugin 0.4.0 (08.12.2026), auf Wunsch der SAPP: persönliche
   Bestellseite (`?sappdose_bestellt=…`), weil Mails an zueripharm.ch/usz.ch
@@ -119,6 +118,14 @@ im Plugin.
   nicht mehr. `DISABLE_WP_CRON` ist auf WordPress.com gesetzt, Cron ruft der
   Hoster auf; ein echter Versand ist noch nicht geprüft, ebenso das
   Speichern des Admin-Formulars im Browser.
+- Plugin 0.7.1 (13.12.2026, live): Kaufseite öffentlich auf
+  `/monographien/` (ID 1076, `[sappdose_kasse]`, `sappdose_seite` = 1076),
+  Entscheid ywesee, vorerst mit TEST-IBAN und automatischem Hinweis
+  «Testbetrieb». Noch zu tun: IBAN und Adresse der SAPP in `kasse.json`
+  (trägt ywesee selbst ein), QR-Rechnung mit Banking-App prüfen, `kopie`
+  an die SAPP. Vorher: `kasse.json.vor-0.7.0`.
+- Header (Elementor-Vorlage 132) scrollt seit 13.12.2026 mit (Sticky aus);
+  vorher: `.sappdose/header132_elementor_vorher.json`.
 - Links (seit 0.6.3, live, Entscheid ywesee): fremde Seiten und PDFs in einem
   neuen Tab, Links innerhalb von sappdose.ch im selben (`assets/links.js`,
   auf jeder Seite). Neue Links brauchen nichts weiter.
@@ -136,7 +143,7 @@ im Plugin.
 - Footer (Elementor-Vorlage 139, Widget 072b369): «ywesee» verlinkt
   ywesee.com (neuer Tab); alter Stand in `.sappdose/footer139_elementor_vorher.json`.
 - Kasse: Kauf-Knopf und Formular nur auf der Seite `sappdose_seite`
-  (heute 1048, Testseite).
+  (heute 1076, `/monographien/`).
 - Bezahlung mit QR-Rechnung im Namen der SAPP (Ablauf wie rustpay). Zahlungen gibt
   immer die SAPP frei. TWINT nur, wenn die SAPP sich selbst bei TWINT als
   Geschäftskunde anmeldet.

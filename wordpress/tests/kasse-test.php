@@ -28,6 +28,7 @@ function status_header( $c ) { $GLOBALS['status'] = $c; }
 function sanitize_text_field( $s ) { return trim( strip_tags( (string) $s ) ); }
 function sanitize_key( $s ) { return preg_replace( '/[^a-z0-9_\-]/', '', strtolower( (string) $s ) ); }
 function wp_unslash( $s ) { return $s; }
+function wp_enqueue_style( $s ) {}
 
 require __DIR__ . '/../sappdose/includes/kasse/class-sappdose-qr.php';
 require __DIR__ . '/../sappdose/includes/kasse/class-sappdose-pdf.php';
@@ -319,6 +320,25 @@ for ( $i = 0; $i < $E::JE_LAUF + 3; $i++ ) {
 $l1 = $E::erinnern();
 pruefe( $E::JE_LAUF === $l1['gesendet'] && 3 === $l1['rest'] && 3 === $E::erinnern()['gesendet'], 'viele Mitglieder: in Portionen, niemand doppelt' );
 unset( $GLOBALS['optionen'][ $E::OPTION ] );
+
+// ----------------------------------------------------- Öffentliche Kaufseite und Testbetrieb
+$eins = $konfig;
+$eins['produkte'][0]['verborgen'] = true;
+$_GET = array();
+$_POST = array();
+Sappdose_Kasse::konfig_setzen( $eins, new Sappdose_Bestand( $sql ) );
+$h = Sappdose_Kasse::shortcode();
+pruefe( str_contains( $h, 'value="monographien"' ) && ! str_contains( $h, 'name="name"' ) && str_contains( $h, 'Rechnung anfordern' ) && ! str_contains( $h, 'Testbetrieb' ), '[sappdose_kasse] mit einem Angebot: gleich das Formular' );
+$_GET = array( 'kaufen' => 'paracetamol' );
+pruefe( str_contains( Sappdose_Kasse::seite( 'x' ), 'gibt es nicht' ), 'verborgenes Produkt nicht käuflich' );
+$_GET = array();
+$eins['glaeubiger']['name'] = 'TEST Muster AG';
+Sappdose_Kasse::konfig_setzen( $eins, new Sappdose_Bestand( $sql ) );
+$tb = Sappdose_Kasse::bestellen( 'monographien+person', 'T', 't@example.org' )['bestellung'];
+$h  = Sappdose_Kasse::shortcode();
+$_GET = array( 'sappdose_bestellt' => $tb['rechnung_schluessel'] );
+pruefe( str_contains( $h, 'Testbetrieb' ) && str_starts_with( end( $post )['text'], 'TESTBETRIEB' ) && str_contains( Sappdose_Kasse::seite( 'x' ), 'Testbetrieb' ), 'Testkonto: Hinweis auf Kaufseite, Bestellseite und in der Mail' );
+$_GET = array();
 
 array_map( 'unlink', glob( "$ordner/*" ) );
 rmdir( $ordner );

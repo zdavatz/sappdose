@@ -119,12 +119,18 @@ im Plugin.
   nicht mehr. `DISABLE_WP_CRON` ist auf WordPress.com gesetzt, Cron ruft der
   Hoster auf; ein echter Versand ist noch nicht geprüft, ebenso das
   Speichern des Admin-Formulars im Browser.
+- Plugin 0.6.1 (live): alle Links öffnen immer in einem neuen Tab
+  (`assets/links.js`, auf jeder Seite). Neue Links brauchen nichts weiter.
+- Plugin 0.6.2 (live): Zustimmung zum Disclaimer im Cookie
+  `sappdose_disclaimer` (ein Jahr), danach kommt der Kasten nicht mehr.
+- Startseite (13.12.2026, Entscheid ywesee): Hinweis «Entwurf! Darf nicht
+  für den klinischen Alltag …» aus Überschrift und Seitentitel entfernt,
+  nicht wieder einbauen. Vorher: `.sappdose/seite11_elementor_vor_satz.json`.
 - Entscheide der SAPP (12.12.2026): SQLite und Institution vorerst
   ausgeblendet, Institution = 10 Personen; Aufschalten der Kasse, sobald die
-  Startseite stimmt, weiter mit «Entwurf»; finale Datenbank im Januar 2027.
+  Startseite stimmt; finale Datenbank im Januar 2027.
 - Offen (13.12.2026): Import der rund 250 Mitglieder aus einer Liste (Zugang
-  sofort oder nach Zahlung? Startdatum? Preis?), OK zur Startseite, Hinweis
-  «Entwurf» auch auf dem Handy und über der Suche. Mitgliederliste nie ins
+  sofort oder nach Zahlung? Startdatum? Preis?), OK zur Startseite. Mitgliederliste nie ins
   Repository.
 - Footer (Elementor-Vorlage 139, Widget 072b369): «ywesee» verlinkt
   ywesee.com (neuer Tab); alter Stand in `.sappdose/footer139_elementor_vorher.json`.

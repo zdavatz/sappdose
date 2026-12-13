@@ -8,6 +8,9 @@ defined( 'ABSPATH' ) || exit;
 
 final class Sappdose_Plugin {
 
+	/** Fassung des Disclaimers: bei neuem Text erhöhen, dann wird wieder gefragt. */
+	private const DISCLAIMER = '1';
+
 	private static string $datei;
 	private static ?Sappdose_DB $db     = null;
 	private static ?string $db_fehler   = null;
@@ -19,6 +22,8 @@ final class Sappdose_Plugin {
 		add_action( 'admin_menu', array( self::class, 'menu' ) );
 		add_action( 'admin_init', array( self::class, 'einstellungen' ) );
 		add_action( 'template_redirect', array( self::class, 'status_404' ) );
+		add_action( 'wp_enqueue_scripts', array( self::class, 'links' ) );
+		add_action( 'wp_head', array( self::class, 'zustimmung_kopf' ), 1 );
 	}
 
 	/** Unbekannter Wirkstoff: 404 setzen, bevor die Seite ausgegeben wird. */
@@ -52,6 +57,41 @@ final class Sappdose_Plugin {
 		$url = plugins_url( 'assets/', self::$datei );
 		wp_register_style( 'sappdose', $url . 'sappdose.css', array(), SAPPDOSE_VERSION );
 		wp_register_script( 'sappdose', $url . 'sappdose.js', array(), SAPPDOSE_VERSION, true );
+	}
+
+	/**
+	 * Wer dem Disclaimer schon zugestimmt hat (Cookie), sieht ihn nicht mehr:
+	 * auf der Startseite bleibt nur der Knopf, vor der Suche gar nichts. Im
+	 * Browser entschieden, weil die Seiten für alle gleich im Cache liegen;
+	 * im Kopf, damit der Kasten nicht kurz aufblitzt.
+	 */
+	public static function zustimmung_kopf(): void {
+		echo '<script>if((";"+document.cookie.replace(/ /g,"")+";").indexOf(";sappdose_disclaimer=' . self::DISCLAIMER . ';")>=0)document.documentElement.classList.add("sappdose-ja")</script>'
+			. '<style>.sappdose-ja .sappdose-disclaimer[data-vor-suche],.sappdose-ja .sappdose-disclaimer>:not(.sappdose-zur-suche){display:none!important}'
+			. '.sappdose-ja .sappdose-disclaimer{border:0!important;padding:0!important;text-align:center}'
+			. '.sappdose-ja .sappdose-zur-suche[hidden],.sappdose-ja .sappdose-inhalt[hidden]{display:block!important}</style>' . "\n";
+	}
+
+	/** Cookie vom Server, ein Jahr: von JavaScript gesetzte löscht Safari nach 7 Tagen. */
+	public static function rest_zustimmung(): WP_REST_Response {
+		nocache_headers();
+		setcookie(
+			'sappdose_disclaimer',
+			self::DISCLAIMER,
+			array(
+				'expires'  => time() + YEAR_IN_SECONDS,
+				'path'     => '/',
+				'secure'   => is_ssl(),
+				'httponly' => false, // der Kopf der Seite liest es
+				'samesite' => 'Lax',
+			)
+		);
+		return new WP_REST_Response( array( 'ok' => true ) );
+	}
+
+	/** Auf jeder Seite: alle Links in einem neuen Tab (assets/links.js). */
+	public static function links(): void {
+		wp_enqueue_script( 'sappdose-links', plugins_url( 'assets/links.js', self::$datei ), array(), SAPPDOSE_VERSION, true );
 	}
 
 	/** Die Datenbank, oder null mit Fehler in self::$db_fehler. */
@@ -103,6 +143,15 @@ final class Sappdose_Plugin {
 	/* ---------------------------------------------------------------- REST */
 
 	public static function rest(): void {
+		register_rest_route(
+			'sappdose/v1',
+			'/zustimmung',
+			array(
+				'methods'             => 'POST',
+				'permission_callback' => '__return_true',
+				'callback'            => array( self::class, 'rest_zustimmung' ),
+			)
+		);
 		register_rest_route(
 			'sappdose/v1',
 			'/suche',
@@ -211,10 +260,11 @@ final class Sappdose_Plugin {
 	/**
 	 * Disclaimer der SAPP (Text vom 12.12.2026) mit Kästchen. Mit $ziel (Start-
 	 * seite) erscheint nach dem Ankreuzen der Link zur Suche, ohne $ziel (vor
-	 * der Suche) die Suche selbst. Die Zustimmung merkt sich der Browser.
+	 * der Suche) die Suche selbst. Die Zustimmung steht ein Jahr in
+	 * einem Cookie, danach erscheint der Kasten nicht mehr.
 	 */
 	private static function disclaimer( string $ziel ): string {
-		return '<section class="sappdose-disclaimer"' . ( '' === $ziel ? ' data-vor-suche' : '' ) . '>'
+		return '<section class="sappdose-disclaimer" data-fassung="' . self::DISCLAIMER . '" data-rest="' . esc_url( rest_url( 'sappdose/v1/zustimmung' ) ) . '"' . ( '' === $ziel ? ' data-vor-suche' : '' ) . '>'
 			. '<h2>SAPPdose – Arzneimittel in Schwangerschaft und Stillzeit</h2>'
 			. '<p>Die Applikation dient Gesundheitsfachpersonen als Entscheidungsunterstützung bei Fragestellungen zur Anwendung von Arzneimitteln während Schwangerschaft, peripartal und während der Stillzeit.</p>'
 			. '<p>Die Basis dieser Angaben ist die Publikation von L Schenkel et al. 2022 (DOI: <a href="https://doi.org/10.1055/a-1520-5233" target="_blank" rel="noopener">10.1055/a-1520-5233</a>), ergänzt mit den Angaben der SAPP-Monographien und klinischem Wissen ausgewiesener Fachexpert:innen.</p>'

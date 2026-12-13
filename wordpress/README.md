@@ -35,6 +35,12 @@ kommen. Bei Änderungen an JS/CSS/REST die Version in `sappdose.php` erhöhen.
 
 Fehlermeldungen mit Pfaden sehen nur Admins.
 
+## Links
+
+`assets/links.js` läuft auf jeder Seite der Webseite und öffnet alle Links in
+einem neuen Tab, auch die aus Elementor. Ausgenommen sind Sprungmarken,
+`mailto:`/`tel:` und die Admin-Leiste.
+
 ## Datenbank
 
 Gesucht wird in dieser Reihenfolge, die erste lesbare Datei gilt:
@@ -71,8 +77,11 @@ Datei gelesen wird).
 - `[sappdose]` zeigt denselben Disclaimer vor der Suche und den
   Wirkstoffseiten, solange nicht zugestimmt ist. Kauf- und Bestellseiten
   sind nicht betroffen.
-- Die Zustimmung steht im Browser (`localStorage`, `sappdose_disclaimer`).
-  Bei neuem Text `FASSUNG` in `assets/sappdose.js` erhöhen, dann wird wieder
+- Die Zustimmung steht ein Jahr im Cookie `sappdose_disclaimer` (vom Server
+  über `POST /wp-json/sappdose/v1/zustimmung` gesetzt, weil Safari Cookies
+  aus JavaScript nach 7 Tagen löscht). Danach erscheint der Kasten nicht
+  mehr, auf der Startseite bleibt der Knopf «Zur Wirkstoffsuche». Bei neuem
+  Text `DISCLAIMER` in `class-sappdose-plugin.php` erhöhen, dann wird wieder
   gefragt. Das ist ein Hinweis, kein Zugriffsschutz: ohne JavaScript und
   über REST sind die Daten sichtbar.
 

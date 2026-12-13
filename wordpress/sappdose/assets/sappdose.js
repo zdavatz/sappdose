@@ -1,32 +1,41 @@
 /* SAPPdose: Disclaimer. Erst nach dem Ankreuzen erscheint der Link zur Suche
-   (Startseite) bzw. die Suche. Zustimmung in localStorage; neuer Text: neue
-   Nummer, dann wird wieder gefragt. */
+   (Startseite) bzw. die Suche. Die Zustimmung steht im Cookie
+   «sappdose_disclaimer» (ein Jahr); wer es hat, sieht den Kasten nicht mehr
+   (Sappdose_Plugin::zustimmung_kopf). */
 (function () {
 	'use strict';
-	var SCHLUESSEL = 'sappdose_disclaimer';
-	var FASSUNG = '1';
-	function gemerkt() {
-		try { return window.localStorage.getItem(SCHLUESSEL) === FASSUNG; } catch (e) { return false; }
-	}
-	function merken(ja) {
-		try {
-			if (ja) { window.localStorage.setItem(SCHLUESSEL, FASSUNG); } else { window.localStorage.removeItem(SCHLUESSEL); }
-		} catch (e) {}
+	function speichern(box) {
+		document.cookie = 'sappdose_disclaimer=' + box.dataset.fassung + '; path=/; max-age=31536000; samesite=lax' + (location.protocol === 'https:' ? '; secure' : '');
+		// Dasselbe Cookie vom Server: hält auch in Safari ein Jahr.
+		fetch(box.dataset.rest, { method: 'POST', credentials: 'same-origin', keepalive: true }).catch(function () {});
 	}
 	document.querySelectorAll('.sappdose-disclaimer').forEach(function (box) {
 		var kasten = box.querySelector('input[type=checkbox]');
 		var link = box.querySelector('.sappdose-zur-suche');
 		var inhalt = box.hasAttribute('data-vor-suche') ? box.parentNode.querySelector('.sappdose-inhalt') : null;
 		function zeigen(ja) {
-			kasten.checked = ja;
 			if (link) { link.hidden = !ja; }
 			if (inhalt) { inhalt.hidden = !ja; box.hidden = ja; }
 		}
 		kasten.addEventListener('change', function () {
-			merken(kasten.checked);
+			if (kasten.checked) {
+				speichern(box);
+			} else {
+				document.cookie = 'sappdose_disclaimer=; path=/; max-age=0';
+			}
 			zeigen(kasten.checked);
 		});
-		zeigen(gemerkt());
+		// Wer schon früher zugestimmt hat (bis 0.6.1 in localStorage), wird nicht nochmals gefragt.
+		try {
+			if (window.localStorage.getItem('sappdose_disclaimer') === box.dataset.fassung) {
+				window.localStorage.removeItem('sappdose_disclaimer');
+				speichern(box);
+				document.documentElement.classList.add('sappdose-ja');
+			}
+		} catch (e) {}
+		if (document.documentElement.classList.contains('sappdose-ja')) {
+			zeigen(true);
+		}
 	});
 })();
 
@@ -175,7 +184,7 @@
 			e.preventDefault();
 			var a = liste.querySelectorAll('[role=option] a')[aktiv];
 			if (a) {
-				window.location.href = a.href;
+				a.click(); // wie ein Klick: neuer Tab (links.js)
 			}
 		} else if (e.key === 'Escape') {
 			leeren();

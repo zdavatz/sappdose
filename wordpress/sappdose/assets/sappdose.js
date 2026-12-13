@@ -184,7 +184,7 @@
 			e.preventDefault();
 			var a = liste.querySelectorAll('[role=option] a')[aktiv];
 			if (a) {
-				a.click(); // wie ein Klick: neuer Tab (links.js)
+				a.click();
 			}
 		} else if (e.key === 'Escape') {
 			leeren();

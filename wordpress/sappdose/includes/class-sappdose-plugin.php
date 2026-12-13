@@ -89,7 +89,7 @@ final class Sappdose_Plugin {
 		return new WP_REST_Response( array( 'ok' => true ) );
 	}
 
-	/** Auf jeder Seite: alle Links in einem neuen Tab (assets/links.js). */
+	/** Auf jeder Seite: fremde Links und PDFs in einem neuen Tab (assets/links.js). */
 	public static function links(): void {
 		wp_enqueue_script( 'sappdose-links', plugins_url( 'assets/links.js', self::$datei ), array(), SAPPDOSE_VERSION, true );
 	}

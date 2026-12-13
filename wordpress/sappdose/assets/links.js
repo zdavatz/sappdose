@@ -1,29 +1,33 @@
-/* SAPPdose: alle Links der Webseite in einem neuen Tab öffnen, auch solche,
-   die später in Elementor oder durch die Suche dazukommen. Ausgenommen:
-   Sprungmarken auf derselben Seite, mailto:/tel: und die Admin-Leiste. */
+/* SAPPdose: Links auf fremde Seiten und PDFs öffnen in einem neuen Tab, Links
+   innerhalb der Webseite im selben. Gilt auch für Links, die später in
+   Elementor oder durch die Suche dazukommen. */
 (function () {
 	'use strict';
-	function neuerTab(a) {
+	function host(h) {
+		return h.replace(/^www\./, '');
+	}
+	function pruefen(a) {
 		if (!a || !/^https?:$/.test(a.protocol) || a.closest('#wpadminbar')) {
 			return;
 		}
-		var roh = a.getAttribute('href') || '';
-		if (roh === '' || roh.charAt(0) === '#' || (a.hash && a.href.split('#')[0] === location.href.split('#')[0])) {
-			return;
+		var fremd = host(a.hostname) !== host(location.hostname);
+		// PDFs der Webseite, dazu Rechnungen und Monographien der Kasse
+		var pdf = /\.pdf$/i.test(a.pathname) || /\/sappdose\/v1\/(rechnung|datei)\//.test(a.pathname);
+		if (fremd || pdf) {
+			a.target = '_blank';
+			a.relList.add('noopener');
 		}
-		a.target = '_blank';
-		a.relList.add('noopener');
 	}
 	function alle() {
-		document.querySelectorAll('a[href]').forEach(neuerTab);
+		document.querySelectorAll('a[href]').forEach(pruefen);
 	}
 	if (document.readyState === 'loading') {
 		document.addEventListener('DOMContentLoaded', alle);
 	} else {
 		alle();
 	}
-	// Nachträglich eingefügte Links (Suchvorschläge): beim Klick.
+	// Nachträglich eingefügte Links: beim Klick.
 	document.addEventListener('click', function (e) {
-		neuerTab(e.target.closest ? e.target.closest('a[href]') : null);
+		pruefen(e.target.closest ? e.target.closest('a[href]') : null);
 	}, true);
 })();

@@ -37,9 +37,10 @@ Fehlermeldungen mit Pfaden sehen nur Admins.
 
 ## Links
 
-`assets/links.js` läuft auf jeder Seite der Webseite und öffnet alle Links in
-einem neuen Tab, auch die aus Elementor. Ausgenommen sind Sprungmarken,
-`mailto:`/`tel:` und die Admin-Leiste.
+`assets/links.js` läuft auf jeder Seite der Webseite: Links auf fremde Seiten
+und PDFs (auch Rechnungen und Monographien der Kasse) öffnen in einem neuen
+Tab, Links innerhalb der Webseite im selben. Gilt auch für Links aus
+Elementor, dort ist nichts einzustellen.
 
 ## Datenbank
 

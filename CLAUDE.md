@@ -119,8 +119,9 @@ im Plugin.
   nicht mehr. `DISABLE_WP_CRON` ist auf WordPress.com gesetzt, Cron ruft der
   Hoster auf; ein echter Versand ist noch nicht geprüft, ebenso das
   Speichern des Admin-Formulars im Browser.
-- Plugin 0.6.1 (live): alle Links öffnen immer in einem neuen Tab
-  (`assets/links.js`, auf jeder Seite). Neue Links brauchen nichts weiter.
+- Links (seit 0.6.3, live, Entscheid ywesee): fremde Seiten und PDFs in einem
+  neuen Tab, Links innerhalb von sappdose.ch im selben (`assets/links.js`,
+  auf jeder Seite). Neue Links brauchen nichts weiter.
 - Plugin 0.6.2 (live): Zustimmung zum Disclaimer im Cookie
   `sappdose_disclaimer` (ein Jahr), danach kommt der Kasten nicht mehr.
 - Startseite (13.12.2026, Entscheid ywesee): Hinweis «Entwurf! Darf nicht

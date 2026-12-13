@@ -69,6 +69,9 @@ final class Sappdose_Plugin {
 		echo '<script>if((";"+document.cookie.replace(/ /g,"")+";").indexOf(";sappdose_disclaimer=' . self::DISCLAIMER . ';")>=0)document.documentElement.classList.add("sappdose-ja")</script>'
 			. '<style>.sappdose-ja .sappdose-disclaimer[data-vor-suche],.sappdose-ja .sappdose-disclaimer>:not(.sappdose-zur-suche){display:none!important}'
 			. '.sappdose-ja .sappdose-disclaimer{border:0!important;padding:0!important;text-align:center}'
+			// Elementor macht den Block auf Handy und Tablet nur so breit wie den
+			// Knopf und stellt ihn links hin: volle Breite, dann ist er zentriert.
+			. '.e-con .elementor-widget-shortcode{width:100%!important;align-self:stretch!important}'
 			. '.sappdose-ja .sappdose-zur-suche[hidden],.sappdose-ja .sappdose-inhalt[hidden]{display:block!important}</style>' . "\n";
 	}
 

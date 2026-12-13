@@ -90,3 +90,6 @@
 .sappdose-zustimmen input { flex: 0 0 auto; width: 1.2rem; height: 1.2rem; margin-top: .15rem; }
 .sappdose-zur-suche a { display: inline-block; padding: .6rem 1.2rem; background: #38569f; color: #fff; text-decoration: none; }
 .sappdose-disclaimer[hidden], .sappdose-inhalt[hidden], .sappdose-zur-suche[hidden] { display: none; }
+/* Elementor richtet den Block auf Handy und Tablet links aus und macht ihn
+   nur so breit wie den Inhalt: volle Breite, damit der Knopf zentriert ist. */
+.elementor-widget:has(.sappdose-disclaimer) { width: 100%; align-self: stretch; }

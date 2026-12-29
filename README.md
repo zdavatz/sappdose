@@ -66,7 +66,9 @@ https://sappdose.ch/monographien/, noch im Testbetrieb mit einem Testkonto.
 - Nach der Bestellung eine persönliche Bestellseite: Rechnung, Stand, nach
   der Zahlung die Dateien, auch ohne Mail
 - Rechnung auf A4 mit Logo und Text der SAPP
-- Erinnerungen vor Ablauf des Zugangs
+- Erinnerungen vor Ablauf des Zugangs (nicht für ausgeblendete Produkte)
+- Mails im Namen der SAPP: Absender info@sappinfo.ch, Antworten an die
+  Geschäftsstelle
 - Im WordPress-Admin gibt die SAPP Zahlungen frei, lädt neue Fassungen der
   Monographien hoch und stellt Rechnung und Erinnerungen ein
 

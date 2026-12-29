@@ -57,13 +57,17 @@ im Plugin.
   Server), darum derselbe Ablauf in PHP im Plugin. Seit 06.12.2026 auf
   sappdose.ch aktiv (Kaufseite siehe 0.7.1), mit TEST-Konfiguration
   `/srv/htdocs/.sappdose/kasse.json`: Beispiel-IBAN «TEST Muster AG»,
-  Absender `wordpress@sappdose.ch`, keine Kopie an die SAPP. Ganzer Ablauf
+  keine Kopie an die SAPP. Ganzer Ablauf
   am 06.12.2026 live getestet (Bestellung 1 mit dem damaligen ASS-Produkt,
   Mails an zdavatz@ywesee.com kamen an, Download = Original-PDF). Den
   Admin-Knopf «bezahlt» hat die SAPP selbst benutzt (Bestellungen 3 und 4).
-  Mails: Absender `SAPPdose <wordpress@sappdose.ch>`, `antwort_an`
-  info@sappinfo.ch (Reply-To; von der SAPP am 07.12.2026 bestätigt;
-  sappinfo.ch-SPF erlaubt nur Hostpoint). SPF, DKIM (wpcloud1) und DMARC
+  Mails (seit 29.12.2026, Entscheid ywesee, Plugin 0.7.2): Absender
+  `SAPP <info@sappinfo.ch>`, `antwort_an` Andrea.Burch@zueripharm.ch
+  (vorher `SAPPdose <wordpress@sappdose.ch>` / info@sappinfo.ch, in
+  `kasse.json.vor-0.7.2`). Nicht von zueripharm.ch senden: deren SPF
+  (Abraxas, `~all`) erlaubt WordPress.com nicht, ihr Gateway hielte es für
+  Fälschung. sappinfo.ch: SPF Hostpoint `?all`, kein DMARC, darum geht es;
+  Testmail kam bei Gmail im Posteingang an. Früher: SPF, DKIM (wpcloud1) und DMARC
   von sappdose.ch bestehen bei Gmail; an
   zueripharm.ch kamen sie trotzdem nicht an, an usz.ch verspätet (vermutlich
   deren Mailfilter). Darum die persönliche Bestellseite.
@@ -129,6 +133,9 @@ im Plugin.
 - Links (seit 0.6.3, live, Entscheid ywesee): fremde Seiten und PDFs in einem
   neuen Tab, Links innerhalb von sappdose.ch im selben (`assets/links.js`,
   auf jeder Seite). Neue Links brauchen nichts weiter.
+- Plugin 0.7.2 (29.12.2026, live): keine Erinnerung für ausgeblendete
+  Produkte (Link ginge ins Leere); `{absender}` = Name aus `absender`
+  («SAPP»), nicht mehr der Gläubiger der QR-Rechnung.
 - Plugin 0.6.2 (live): Zustimmung zum Disclaimer im Cookie
   `sappdose_disclaimer` (ein Jahr), danach kommt der Kasten nicht mehr.
 - Startseite (13.12.2026, Entscheid ywesee): Hinweis «Entwurf! Darf nicht

@@ -154,7 +154,8 @@ wird ein Produkt «Zugang zu allen SAPP-Monographien» (alle PDFs, ein Jahr).
   (`sappdose_erinnern`), voreingestellt 30 und 7 Tage vorher; Tage, Betreff
   und Text im Admin. Jede Stufe einmal (Spalte `erinnert`), höchstens 40
   Mails je Durchgang, keine an Personen, die schon erneuert haben, keine
-  Kopie an `kopie`. Code: `class-sappdose-kasse-einstellungen.php`.
+  für ausgeblendete Produkte (`verborgen`), keine Kopie an `kopie`.
+  `{absender}` ist der Name aus `absender` (etwa «SAPP»). Code: `class-sappdose-kasse-einstellungen.php`.
 - Laufzeit: beginnt mit der Freigabe. Bestellt dieselbe Mailadresse dasselbe
   nochmals, schliesst das neue Jahr an das laufende an; der Zugang gilt
   sofort. «Link erneut senden» schickt nur die Mail und verlängert nicht;

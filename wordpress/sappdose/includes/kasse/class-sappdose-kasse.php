@@ -358,6 +358,15 @@ final class Sappdose_Kasse {
 	/* ------------------------------------------------------------- Ablauf */
 
 	/** «SAPP <info@sappinfo.ch>» → «info@sappinfo.ch». */
+	/** Name aus «absender» («SAPP <info@sappinfo.ch>» → «SAPP»), sonst der Gläubiger. */
+	public static function absender_name(): string {
+		$k = self::konfig();
+		if ( preg_match( '/^\s*"?([^"<]*?)"?\s*<[^>]+>\s*$/', (string) $k['absender'], $m ) && '' !== $m[1] ) {
+			return $m[1];
+		}
+		return (string) $k['glaeubiger']['name'];
+	}
+
 	private static function nur_adresse( string $s ): string {
 		return preg_match( '/<([^>]+)>\s*$/', $s, $m ) ? $m[1] : trim( $s );
 	}

@@ -135,12 +135,12 @@ final class Sappdose_Kasse_Einstellungen {
 		}
 		$bestand = Sappdose_Kasse::bestand();
 		$alle    = $bestand->alle();
-		$k       = Sappdose_Kasse::konfig();
 		foreach ( $alle as $b ) {
 			$p      = Sappdose_Kasse::produkt( $b['produkt'] );
 			$grund  = Sappdose_Kasse::grundprodukt( (string) strtok( $b['produkt'], '+' ) );
 			$stufe  = $p ? self::stufe( $b, $e['tage'], (int) $p['gueltig_tage'], $jetzt ) : null;
-			if ( null === $stufe || self::erneuert( $b, $alle ) ) {
+			// Ausgeblendete Produkte kann man nicht erneuern: keine Erinnerung mit totem Link.
+			if ( null === $stufe || ! $grund || ! empty( $grund['verborgen'] ) || self::erneuert( $b, $alle ) ) {
 				continue;
 			}
 			if ( $aus['gesendet'] + $aus['fehler'] >= self::JE_LAUF ) {
@@ -157,7 +157,7 @@ final class Sappdose_Kasse_Einstellungen {
 				'datum'    => Sappdose_Kasse::datum( (int) $b['gueltig_bis'] ),
 				'tage'     => (string) (int) ceil( ( $b['gueltig_bis'] - $jetzt ) / 86400 ),
 				'link'     => Sappdose_Kasse::kauf_url( $grund ),
-				'absender' => $k['glaeubiger']['name'],
+				'absender' => Sappdose_Kasse::absender_name(),
 			);
 			if ( Sappdose_Kasse::mail( $b['email'], self::einsetzen( $e['erinnerung_betreff'], $werte ), self::einsetzen( $e['erinnerung_text'], $werte ) . "\n", null, false ) ) {
 				++$aus['gesendet'];
@@ -322,7 +322,7 @@ final class Sappdose_Kasse_Einstellungen {
 			. '<tr><th scope="row"><label for="sd-tage">Tage vor Ablauf</label></th><td><input type="text" id="sd-tage" name="tage" value="' . esc_attr( implode( ', ', $e['tage'] ) ) . '"></td></tr>'
 			. '<tr><th scope="row"><label for="sd-betreff">Betreff</label></th><td><input type="text" id="sd-betreff" name="erinnerung_betreff" class="large-text" value="' . esc_attr( $e['erinnerung_betreff'] ) . '"></td></tr>'
 			. '<tr><th scope="row"><label for="sd-etext">Text der Erinnerung</label></th><td><textarea id="sd-etext" name="erinnerung_text" rows="10" class="large-text">' . esc_textarea( $e['erinnerung_text'] ) . '</textarea>'
-			. '<p class="description">Platzhalter: {name}, {titel}, {datum}, {tage}, {link} (Kaufseite), {absender}.</p></td></tr>'
+			. '<p class="description">Platzhalter: {name}, {titel}, {datum}, {tage}, {link} (Kaufseite), {absender} (Name des Absenders, z.B. «SAPP»).</p></td></tr>'
 			. '</tbody></table><p><button type="submit" class="button button-primary">Speichern</button></p></form>';
 	}
 }

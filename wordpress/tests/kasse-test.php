@@ -289,6 +289,7 @@ $GLOBALS['optionen'][ $E::OPTION ]['erinnern'] = true;
 pruefe( 0 === $lauf( 31 ), '31 Tage vorher: noch nichts' );
 pruefe( 1 === $lauf( 30 ) && 0 === $lauf( 30 ) && 0 === $lauf( 8 ), '30 Tage vorher: genau eine Mail' );
 pruefe( str_contains( $post[0]['text'], 'Guten Tag Institut X' ) && str_contains( $post[0]['text'], 'kaufen=monographien' ) && str_contains( $post[0]['betreff'], Sappdose_Kasse::datum( $ab ) ) && ! preg_match( '/\{[a-z]+\}/', $post[0]['text'] . $post[0]['betreff'] ), 'Erinnerung mit Name, Link und Datum' );
+pruefe( str_ends_with( rtrim( $post[0]['text'] ), "Grüsse\nSAPP" ) && 'SAPP' === Sappdose_Kasse::absender_name(), 'Erinnerung unterschreibt mit dem Namen aus «absender», nicht mit dem Gläubiger' );
 $gut = Sappdose_Kasse::$senden;
 Sappdose_Kasse::$senden = static fn() => false;
 pruefe( 1 === $E::erinnern( $ab - 7 * 86400 )['fehler'], 'Mail geht nicht weg: Fehler gezählt' );
@@ -319,6 +320,14 @@ for ( $i = 0; $i < $E::JE_LAUF + 3; $i++ ) {
 }
 $l1 = $E::erinnern();
 pruefe( $E::JE_LAUF === $l1['gesendet'] && 3 === $l1['rest'] && 3 === $E::erinnern()['gesendet'], 'viele Mitglieder: in Portionen, niemand doppelt' );
+$sql->ausfuehren( 'UPDATE bestellung SET erinnert = NULL', array() );
+$weg = $konfig;
+foreach ( $weg['produkte'] as $i => $wp ) {
+	$weg['produkte'][ $i ]['verborgen'] = true;
+}
+Sappdose_Kasse::konfig_setzen( $weg, new Sappdose_Bestand( $sql ) );
+pruefe( 0 === $E::erinnern()['gesendet'], 'ausgeblendetes Produkt: keine Erinnerung (Link ginge ins Leere)' );
+Sappdose_Kasse::konfig_setzen( $konfig, new Sappdose_Bestand( $sql ) );
 unset( $GLOBALS['optionen'][ $E::OPTION ] );
 
 // ----------------------------------------------------- Öffentliche Kaufseite und Testbetrieb
